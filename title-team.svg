@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="660" viewBox="0 0 1040 660">
+<defs>
+ <linearGradient id="body" x2=".56" y2=".9"><stop stop-color="#303249"/><stop offset=".46" stop-color="#101523"/><stop offset="1" stop-color="#060911"/></linearGradient>
+ <linearGradient id="green" x2=".91" y2=".86"><stop stop-color="#578074"/><stop offset=".54" stop-color="#233e3b"/><stop offset="1" stop-color="#0c1924"/></linearGradient>
+ <linearGradient id="iron" x2=".92" y2=".88"><stop stop-color="#b4594c"/><stop offset=".4" stop-color="#5b293a"/><stop offset="1" stop-color="#171627"/></linearGradient>
+ <linearGradient id="gold" x2="1" y2=".77"><stop stop-color="#e8b580"/><stop offset=".56" stop-color="#87614f"/><stop offset="1" stop-color="#423041"/></linearGradient>
+ <linearGradient id="blue" x2=".9" y2="1"><stop stop-color="#577c9c"/><stop offset=".46" stop-color="#253851"/><stop offset="1" stop-color="#101423"/></linearGradient>
+ <linearGradient id="cape" x2=".8" y2=".9"><stop stop-color="#8f3f53"/><stop offset=".47" stop-color="#401c33"/><stop offset="1" stop-color="#110c1b"/></linearGradient>
+ <radialGradient id="cyan"><stop stop-color="#eefbff"/><stop offset=".35" stop-color="#71d0ff" stop-opacity=".54"/><stop offset="1" stop-color="#3b8fff" stop-opacity="0"/></radialGradient>
+ <radialGradient id="dust"><stop stop-color="#ef8e68" stop-opacity=".38"/><stop offset=".57" stop-color="#5a4375" stop-opacity=".17"/><stop offset="1" stop-color="#16111b" stop-opacity="0"/></radialGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="5"/></filter>
+ <linearGradient id="fade" x2="0" y2="1"><stop offset=".52" stop-color="white"/><stop offset="1" stop-color="black"/></linearGradient>
+ <mask id="hem"><rect width="1040" height="660" fill="url(#fade)"/></mask>
+</defs>
+<ellipse cx="534" cy="592" rx="500" ry="65" fill="#070711" opacity=".42" filter="url(#glow)"/>
+<g mask="url(#hem)" stroke-linejoin="round" stroke-linecap="round">
+<!-- Smart Hulk in the back; broad outline and glasses. -->
+<g transform="translate(574 255)">
+ <path d="m-160 34 20-71 47-36 46-23 8-35-6-42 14-34 37-18 37 16 16 30-3 47-14 44 55 15 57 51 15 102-30 75-17 142-40 53-38-12-12-132-45-16-25 134-48 9-29-52-1-120-43-73Z" fill="url(#body)" stroke="#b2ad85" stroke-width="2"/>
+ <path d="m-153 73 11-98 53-34 38-17-8 70-36 61-3 107-32 11-33-40Z" fill="url(#green)" stroke="#90a687" stroke-width="1.9"/>
+ <path d="m60-79 49 19 44 52 16 87-20 78-22 9-24-37 8-71-23-38Z" fill="url(#green)" stroke="#9fb895" stroke-width="1.7"/>
+ <path d="m-54-85 34-27 40 2 41 29 19 111-16 78-111 3-33-78Z" fill="#282b40"/>
+ <path d="m-44-151 2-41 21-24 41-1 25 15 18 29-6 39-18 26-43 9-33-25Z" fill="url(#green)" stroke="#b8c794" stroke-width="2.4"/>
+ <path d="m-44-156 2-36 14-19 22-12 28 2 27 16 10 27-15 5-7-19-15-11-33 3-19 18-2 28Z" fill="#141b25"/>
+ <path d="m-37-159 34 2 8 5 9-7 37-3m-81 6 4 15 20 3 7-13m10-1 8 13 25-5 4-14" fill="none" stroke="#0c1321" stroke-width="4.8"/><path d="m-33-159 27 2m23-2 29-3" stroke="#cad7ad" stroke-width="1.8"/>
+ <path d="m-15-124 14-5 14 3 13-4" fill="none" stroke="#344d43" stroke-width="2"/>
+ <path d="m-148 20 11-33 48-31m194 10 33 34 17 58" fill="none" stroke="#bcad92" opacity=".68" stroke-width="2.5"/>
+</g>
+<!-- Thor with the long axe and cloak. -->
+<g transform="translate(327 256) rotate(-3)">
+ <path d="m-62-29-39 48-27 123-48 161 64-23 22 14 43-40 19 5 84-210Z" fill="url(#cape)" stroke="#df876e" stroke-width="2.7"/>
+ <path d="m-50-33-31 61 10 85-19 163 27 29 35-17 24-131 28-23 35 116 30 40 35-8-13-165 9-89-36-69Z" fill="url(#body)" stroke="#b0a392" stroke-width="2.1"/>
+ <path d="m-70-3 6-27 26-21 72 1 35 38 7 70-32 63-94-5-17-58Z" fill="url(#blue)" stroke="#83899c"/>
+ <path d="M-42-63l-3-59 18-30 28-11 31 19 10 40-4 35-19 22-35-2Z" fill="url(#gold)" stroke="#eac092" stroke-width="2.2"/>
+ <path d="m-33-125 19-19 32 2 16 27-6 33-15 30-24-2-25-24Z" fill="#795052"/>
+ <path d="m-36-95 14 14 16 3 25-10 11-11-3 27-14 25-22 9-20-13-8-18Z" fill="#856857"/>
+ <path d="m-26-108 12 2m19 0 12-5m-24 35 3 17m15-20 3 16" stroke="#f3ceb0" stroke-width="2" opacity=".83"/>
+ <g fill="#a5abb8"><circle cx="-34" cy="-9" r="7"/><circle cx="41" cy="-11" r="7"/><circle cx="-27" cy="27" r="6"/><circle cx="36" cy="27" r="6"/></g>
+ <path d="m-48 137-57-236" stroke="#281e28" stroke-width="13"/><path d="m-48 137-57-236" stroke="#b38969" stroke-width="4"/>
+ <path d="m-119-111-17-22 6-31 49-31 22 14-4 33-34 41Z" fill="#91a9bb" stroke="#bfe5f9" stroke-width="2.5"/>
+ <path d="m-84-191-25 19-13 6 9 11-17 11" fill="none" stroke="#adf1ff" stroke-width="2.8"/>
+</g>
+<!-- Hawkeye as Ronin, outer left silhouette. -->
+<g transform="translate(128 380) rotate(-9)">
+ <path d="m-33-100 24-27 27 5 26 23 8 40-17 26 32 42 1 49-24 64 9 88-29 32-25-6-13-98-15 11-22 89-27-11 2-106-17-70-1-50 22-43 14-16-5-27Z" fill="url(#body)" stroke="#d6a06c" stroke-width="2"/>
+ <path d="m-32-97 21-27 29 3 26 25 8 30-16 26-47-1-23-26Z" fill="#302638" stroke="#b89162" stroke-width="1.9"/>
+ <path d="m-23-72 15-32 28 8 16 21-11 23-32 1Z" fill="#080e17"/>
+ <path d="m-19-75 12 2m12 0 13-4m-36 40 21 34 36-21m-55 69 32 17 27-13" fill="none" stroke="#f6bd82" stroke-width="2"/>
+ <path d="M69-58Q135 31 63 146m6-204-6 204" fill="none" stroke="#b99672" stroke-width="3.7"/>
+ <path d="M24 50l68-35m-4-4 6 3-2 6" fill="none" stroke="#edc592" stroke-width="1.65"/>
+</g>
+<!-- Captain America, shield side presented forward. -->
+<g transform="translate(758 319) rotate(7)">
+ <path d="M-53-36-89 10-98 82l37 60-28 91 5 104 30 15 17-65 22-109 38-4 29 93 17 78 37 1 6-71-20-139 25-66-31-96-42-24Z" fill="url(#blue)" stroke="#a4a9ba" stroke-width="2.7"/>
+ <path d="m-44-40-10-44 9-42 25-23 37-2 27 25 9 51-24 43-39 8Z" fill="url(#blue)" stroke="#abbbce" stroke-width="2.1"/>
+ <path d="m-40-85 25 2 17-8 28 5 12 4-13 30-24 14-30-12Z" fill="#956e66"/>
+ <path d="m-39-103 13-4 17 3m22-4 17 3m-41-11 6-14 7 14m-10-4 6-1" stroke="#d5d9d8" fill="none" stroke-width="2.6"/>
+ <path d="m-16 13 5 12 13 1-11 8 4 12-11-7-11 7 4-12-11-8 13-1Z" fill="#cfd1d9"/>
+ <g transform="translate(56 101) rotate(-12) scale(.95 1)"><circle r="66" fill="#191a2e" stroke="#e7b4a1" stroke-width="3"/><circle r="61" fill="#963f55"/><circle r="49" fill="#b5bcc7"/><circle r="39" fill="#653044"/><circle r="30" fill="#334f7d"/>
+ <path fill="#e3e5e6" d="m0-21 6 13 15 1L9 2l4 15L0 9l-13 8 4-15-12-9 15-1Z"/><path d="M-49-23a55 55 0 0 1 69-29" fill="none" stroke="#fbd5b8" stroke-width="2"/></g>
+</g>
+<!-- Black Widow, low and outward, two energized batons. -->
+<g transform="translate(902 415) rotate(10)">
+ <path d="m-43-59-47 22-23 82 20 51 29-21 8 55-47 79 10 38 24 2 40-55 41-81 41 34 20 91 24 19 16-24-2-99-63-91-5-91-29-55Z" fill="url(#body)" stroke="#a19cae" stroke-width="2.2"/>
+ <path d="m-41-60-12-41 8-35 27-19 32 3 25 26 5 49-22 36-38 2-11-15Z" fill="url(#iron)" stroke="#e58876" stroke-width="2.2"/>
+ <path d="m-35-104 20-34 27 11 16 24-11 36-22 15-22-14Z" fill="#876269"/>
+ <path d="m-33-105 11-1m17-7 12-3m22 4 5 31-11 22-5 12-12 14" stroke="#f3ad8d" fill="none" stroke-width="2.3"/>
+ <path d="m-39-35 32 20 37-19m-17 64-9 10-10-9m-63-31-8 7m120-39 19 47" stroke="#7d8fa2" fill="none" stroke-width="2"/>
+ <path d="m-67 77-49-100m187 93 40-109" stroke="#143e5c" stroke-width="10"/><path d="m-67 77-49-100m187 93 40-109" stroke="#95ecff" stroke-width="3.9"/><path d="m-81 49-27-54m180 53 29-63" stroke="#e4feff" stroke-width="1.5"/>
+</g>
+<!-- Iron Man advances from center. -->
+<g transform="translate(498 365) rotate(-6)">
+ <path d="M-67-42-110-33-156 6-185-9-207-69-229-57-211 30-171 63-118 45-89 82-72 133-77 204-107 276-71 297-48 249-2 155 36 147 73 235 93 284 127 269 7-119 17-92 33-64-31-40-49-11-38-2Z" fill="url(#iron)" stroke="#ef9d86" stroke-width="2.8"/>
+ <path d="m-125-22 43-12 31 12 22 44-39 27-48-19Z" fill="url(#gold)" stroke="#ad726b" stroke-width="1.7"/>
+ <path d="m25-29 47-29 34 14 35 45-30 39-61-17Z" fill="url(#gold)" stroke="#ad726b" stroke-width="1.7"/>
+ <path d="m-65 31 40-15 39 28 45-24 17 40-22 74-67 18-50-26-10-49Z" fill="#632c48" stroke="#c27669" stroke-width="2.1"/>
+ <ellipse cx="5" cy="61" rx="49" ry="45" fill="url(#cyan)"/>
+ <path d="m-13 50 19-7 16 9-7 20L5 81l-13-8Z" fill="#cefaff" stroke="#76c7ef" stroke-width="2.2"/>
+ <path d="m-50-69-8-50 11-38 32-25 37-2 35 24 9 41-12 49L17-43l-36-5Z" fill="url(#iron)" stroke="#f6ad9d" stroke-width="2.2"/>
+ <path d="m-44-132 20-28 41-9 31 20 7 24-12 21 4 19-24 23-34-2-23-20 5-31Z" fill="url(#gold)" stroke="#977080" stroke-width="2"/>
+ <path d="m-36-117 20 7m23-2 25-10" stroke="#81d9ff" stroke-width="8" filter="url(#glow)"/><path d="m-36-117 20 7m23-2 25-10" stroke="#dcffff" stroke-width="3"/>
+ <circle cx="-218" cy="-51" r="42" fill="url(#cyan)"/><circle cx="-218" cy="-51" r="6.5" fill="#f0fdff" stroke="#74d8ff" stroke-width="2"/>
+ <path d="m-63 147 27 9m83-26 17-10M-42 247l-23 32m166-29 13 17" stroke="#c57677" fill="none" stroke-width="2.1"/>
+</g>
+</g>
+<ellipse cx="522" cy="550" rx="525" ry="75" fill="url(#dust)"/>
+<g opacity=".77" stroke="#ffc29a" stroke-width="2" stroke-linecap="round">
+ <path d="m128 543 17-11m34 32 11-8m115 24 9-7m475-25 15-7m77-13 12-6m-798-36 9-11m789-23 14-12m-373 108 19-9"/>
+</g>
+</svg>

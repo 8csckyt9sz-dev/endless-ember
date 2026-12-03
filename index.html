@@ -85,6 +85,7 @@ body{overscroll-behavior:none}button{font:inherit;font-weight:800;cursor:pointer
 </style>
 <link rel="stylesheet"
  href="ember-art.css?v=3">
+<link rel="stylesheet" href="title-cinema.css?v=1">
 </head>
 <body>
 <canvas id="screen" aria-label="アッセンブル ゲーム画面"></canvas><div id="vignette"></div>
@@ -480,12 +481,12 @@ function initAudio(){if(!soundOn)return;try{if(!audio)audio=new (window.AudioCon
 function soundButton(){const el=$('sound');el.textContent=soundOn?'♪':'♩';el.title=soundOn?'効果音オン':'効果音オフ';el.setAttribute('aria-label',soundOn?'効果音をオフ':'効果音をオン');el.setAttribute('aria-pressed',String(soundOn))}
 function toggleSound(){soundOn=!soundOn;write(AUDIO,soundOn);soundButton();initAudio();beeper(570)}
 soundButton();$('sound').onclick=toggleSound;$('pause').onclick=()=>pause();$('hero-power').onclick=special;
-function panel(inner){$('hero-power').hidden=true;overlay.dataset.mode=mode;const layout=mode==='title'?' hero-panel':mode==='level'?' level-panel':'';overlay.innerHTML='<section class="panel'+layout+'" role="dialog" aria-modal="true">'+inner+'</section>';overlay.hidden=false;const focus=overlay.querySelector('[data-focus]');if(focus&&!matchMedia('(pointer:coarse)').matches)focus.focus({preventScroll:true})}
+function panel(inner){$('hero-power').hidden=true;overlay.dataset.mode=mode;const layout=mode==='title'?' cinema-panel':mode==='level'?' level-panel':'';overlay.innerHTML='<section class="panel'+layout+'" role="dialog" aria-modal="true">'+inner+'</section>';overlay.hidden=false;const focus=overlay.querySelector('[data-focus]');if(focus&&!matchMedia('(pointer:coarse)').matches)focus.focus({preventScroll:true})}
 function on(id,fn){const el=$(id);if(el)el.onclick=fn}
 function title(){mode='title';hud.hidden=true;$('hint').textContent='';$('streak').hidden=true;finger=null;keys.clear();hideBanner();
  const saved=heroSave(heroId(read(LASTHERO)))||heroSave('crimson')||Object.keys(roster).map(heroSave).find(Boolean);const can=!!saved,record=best();
- const ash=Array.from({length:14},(_,i)=>'<i style="--x:'+(15+(i*41)%83)+'%;--y:'+(7+(i*19)%56)+'%;--s:'+(2+i%3)+'px;--d:-'+(i*.39).toFixed(2)+'s"></i>').join('');
- panel('<div class="hero-art" aria-hidden="true"><img src="assemble-cover.webp?v=1" alt="" width="1060" height="864" fetchpriority="high"><div class="embers">'+ash+'</div></div><div class="hero-copy"><div class="kicker hero-kicker">ENDGAME FAN EDITION</div><h1>アッセン<span>ブル</span></h1><div class="assemble-wordmark" aria-hidden="true">ASSEMBLE</div><p class="tagline">最後の夜に、集結せよ。</p><div class="hero-badges"><span>無限ウェーブ</span><span>初期6人＋追加キャラ</span><span>キャラ別の固有技</span><span>レベル上限なし</span></div><div class="actions">'+(can?'<button class="primary" id="continue" data-focus>つづきから<small>'+heroOf(saved).name+' · Lv. '+count(saved.level)+'</small></button>':'')+'<button '+(can?'':'class="primary" data-focus')+' id="start">'+(can?'キャラ選択':'キャラを選ぶ <small>ENDGAME FAN EDITION</small>')+'</button></div><div class="hero-guide"><span>ドラッグで移動 · 攻撃は自動</span><small>PC：WASD / 矢印キー</small></div>'+(record.t>0?'<p class="sub">最高記録 '+timeLabel(record.t)+' ・ 第'+count(record.wave)+'波</p>':'')+'</div><div class="hero-chapter" aria-hidden="true">六人、集結 // 01</div>');
+ const liveRecord=record.t>0?'<span class="cinema-record">最高記録 '+timeLabel(record.t)+' · 第'+count(record.wave)+'波</span>':'';
+ panel('<div class="cinema-world" aria-hidden="true"><img class="cinema-rift" src="title-rift.webp" width="840" height="1120" alt="" fetchpriority="high"><img class="cinema-team" src="title-team.svg" width="1040" height="660" alt=""></div><div class="cinema-grade" aria-hidden="true"></div><div class="cinema-grain" aria-hidden="true"></div><div class="cinema-headline"><span class="cinema-build">ASSEMBLE</span><span class="cinema-edition">UNOFFICIAL FAN GAME</span></div><div class="cinema-copy"><p class="cinema-kicker">ENDGAME / SURVIVAL</p><h1 class="cinema-title">アッセン<span>ブル</span></h1><p class="cinema-tag">最後の夜に、集結せよ。</p><div class="cinema-actions">'+(can?'<button class="primary" id="continue" data-focus>つづきから<small>'+heroOf(saved).name+' · Lv. '+count(saved.level)+'</small></button>':'')+'<button id="start" '+(can?'':'class="primary" data-focus')+'>ヒーローを選ぶ</button></div><div class="cinema-footer"><span>ドラッグで移動 · 攻撃は自動</span>'+liveRecord+'</div></div>');
  on('continue',()=>{if(can)start(saved);else title()});
  on('start',()=>chooseHero());
 }
