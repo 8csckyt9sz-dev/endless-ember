@@ -82,6 +82,7 @@ body{overscroll-behavior:none}button{font:inherit;font-weight:800;cursor:pointer
 .hero-loadout>.cinema-portrait{width:clamp(116px,35vw,165px);border-radius:10px;border:1px solid color-mix(in srgb,var(--signal),#392b4f 58%)}
 .hero-loadout h2{margin:7px 0 2px}
 @media(max-width:405px){.hero-loadout>.cinema-portrait{width:112px}}
+.learned-list{text-align:left;margin:12px 0 0;border-top:1px solid #47445b;padding-top:10px}.learned-list summary{cursor:pointer;font-weight:750;color:#f8f4ef;padding:6px 3px}.learned-list summary b{color:var(--signal);font-size:.86rem;margin-left:.35em}.learned-list .hero-moves{margin-top:5px}.learned-list .hero-moves div:last-child:nth-child(odd){grid-column:1/-1}
 </style>
 <link rel="stylesheet"
  href="ember-art.css?v=3">
@@ -114,7 +115,7 @@ const passives=[
 const choices=[...Array.from({length:5},(_,i)=>({w:true,i,at:1})),
  ...Array.from({length:3},(_,i)=>({w:false,i,at:1})),
  {w:true,i:5,at:5},{w:true,i:6,at:7},{w:true,i:7,at:10},{w:false,i:3,at:12}];
-const choiceLevel=(r,id)=>{const a=choices[id];return a.ironExtra!==undefined?r.ironExtra?.[a.ironExtra]||0:a.hero?(a.w?r.buildAttack:r.buildSkill)||0:(a.w?r.levels:r.perks)[a.i]};
+const choiceLevel=(r,id)=>{const a=choices[id];return a.expanded!==undefined?r.expandedRanks?.[a.expanded]||0:a.ironExtra!==undefined?r.ironExtra?.[a.ironExtra]||0:a.hero?(a.w?r.buildAttack:r.buildSkill)||0:(a.w?r.levels:r.perks)[a.i]};
 const weaponCd=[.15,.18,.4,.7,.9,.6,.55,1];
 const roster={
  crimson:{name:'紅糸',en:'CRIMSON THREAD',role:'バランス',ink:'#ff83a2',mark:'✦',normal:'灯火の針',n:'近い敵へ光の針を飛ばす。',power:'紅糸の結界',p:'周囲を糸で縛り、敵の足を止める。',cd:13},
@@ -380,6 +381,736 @@ function castIronExtras(dt){
   }
  }
 }
+// Additional learned attacks are registered by hero, in stable save order.
+const expandedMoves=Object.create(null);
+// Marvel Rivals official reference names; effects/descriptions below adapted to ASSEMBLE.
+// Iron: https://www.marvelrivals.com/heroes/2dtihs4hzomix/index.html
+// Cap: https://www.marvelrivals.com/heroes/2la9l05kjlraq/index.html
+// Hulk: https://www.marvelrivals.com/20241123/41360_1195678.html
+// Hulk arcing throw + Stranglehold: https://blog.playstation.com/2020/08/05/marvels-avengers-playstation-pre-order-beta-weekend-tip-tricks/
+// Thor: https://www.marvelrivals.com/heroes/0eez9a3uaamlz/index.html
+// Thor / move energy design: https://www.marvelrivals.com/announcements/20250523/40955_1236440.html
+Object.assign(expandedMoves,{
+ iron:[
+  {name:'アーマー・オーバードライブ',icon:'◇',description:'装甲を一時強化し、３回に分けて貫通する高出力リパルサーを放つ。',upgrade:'高出力弾の威力が上がり、繰り返し使いやすくなる。',range:425,cd:6.2,damage:29,action:m=>{
+   const fire=()=>{const e=nearest(run.x,run.y,480);if(!e)return;
+    const a=Math.atan2(e.y-run.y,e.x-run.x);
+    poseHero('beam',a,.2);
+    learnedBolt(run.x,run.y,a,615,m.d,'#adf7ff',.79,4,'repulsor');
+    emit('ring',run.x,run.y,8,34,'#5be8ff',.3);
+   }; fire();learnedAfter(.23,fire);learnedAfter(.49,fire);
+  }},
+  {name:'ハイパー・ベロシティ',icon:'➠',description:'短く飛び込み、左右に走るジェット噴流で進路の敵を弾き飛ばす。',upgrade:'噴流の威力が上がり、再発動が早くなる。',range:185,cd:4.9,damage:40,action:m=>{
+   const step=Math.min(74,hyp(m.tx-m.x,m.ty-m.y)*.48);
+   run.x=m.x+m.dx*step;run.y=m.y+m.dy*step;run.inv=Math.max(run.inv,.23);
+   for(const e of run.enemies){
+    if(e.hp<=0)continue;
+    const ux=e.x-m.x,uy=e.y-m.y,l=ux*m.dx+uy*m.dy,w=uy*m.dx-ux*m.dy;
+    if(l<-18||l>step+71+e.r||Math.abs(w)>40+e.r)continue;
+    harm(e,m.d,m.ink);if(e.hp>0){const s=(w>=0?1:-1)*(isBoss(e.k)?9:35);e.x-=m.dy*s;e.y+=m.dx*s;}
+   }
+   for(const side of [-1,1])emit('beam',m.x-m.dy*20*side,m.y+m.dx*20*side,run.x-m.dy*31*side,run.y+m.dx*31*side,'#6bd8ff',.31,12);
+  }}
+ ],
+ cap:[
+  {name:'センチネル・ストライク',icon:'✶',description:'盾は投げずに格闘。前方の敵へ２方向から時間差で打撃を重ねる。',upgrade:'連続打撃の威力が上がる。',range:112,cd:3.05,damage:35,action:m=>{
+   const strike=(side)=>{
+    const x=run.x,y=run.y,a=m.a+side*.23;poseHero('punch',a,.18);
+    learnedLine(x,y,a,109,33,m.d*.62,m.ink,8);
+    emit('slash',x,y,a,108,side>0?'#ff8f98':'#b8dcff',.27,.80);
+   };strike(-1);learnedAfter(.18,()=>strike(1));
+  }},
+  {name:'スーパーソルジャー・スラム',icon:'✷',description:'敵の足元に向けて跳びかかり、着地点の一帯へ叩きつける。',upgrade:'着地の衝撃が強くなり、発動間隔が縮む。',range:192,cd:5.05,damage:60,action:m=>{
+   const k=Math.min(1,126/Math.max(1,hyp(m.tx-m.x,m.ty-m.y))),x=m.x+(m.tx-m.x)*k,y=m.y+(m.ty-m.y)*k;
+   poseHero('catch',m.a,.36);emit('ring',x,y,39,70,'#b6dfff',.35);
+   learnedAfter(.22,()=>{if(hyp(run.x-m.x,run.y-m.y)>145)return;
+    run.x=x;run.y=y;run.inv=Math.max(run.inv,.29);heroCrush(x,y,89+Math.min(34,m.l*2),m.d,m.ink,{push:24});
+    emit('ring',x,y,11,103,'#f3f2df',.46);flare(x,y,m.ink,6);
+   });
+  }},
+  {name:'リビング・レジェンド',icon:'⛨',description:'近くの敵弾を盾で反射し、元の敵へ撃ち返す。敵弾がなければ待機する。',upgrade:'反射した弾の威力を上げ、使える頻度を高める。',range:385,cd:4.2,damage:41,action:m=>{
+   const reflected=[];
+   for(let j=run.shots.length-1;j>=0&&reflected.length<8;j--){const q=run.shots[j];if(q.enemy&&hyp(q.x-m.x,q.y-m.y)<128){reflected.push(q);run.shots.splice(j,1)}}
+   if(!reflected.length)return false;
+   poseHero('catch',m.a,.28);
+   emit('ring',m.x,m.y,49,112,'#c7e9ff',.36);
+   for(const q of reflected){const e=nearest(q.x,q.y,435)||m.e,angle=Math.atan2(e.y-q.y,e.x-q.x);
+    learnedBolt(q.x,q.y,angle,482,m.d*.76,'#a5e6ff',.78,1);
+    emit('ring',q.x,q.y,2,16,'#fff2c1',.22);}
+  }},
+  {name:'フリーダム・チャージ',icon:'⚑',description:'進む方向に旗の戦線を敷く。戦線に触れた敵を攻撃し、鈍らせる。',upgrade:'戦線の攻撃力を上げ、次の発動までを縮める。',range:217,cd:5.5,damage:48,action:m=>{
+   const x=m.x+m.dx*90,y=m.y+m.dy*90;poseHero('catch',m.a,.35);
+   emit('learned-trail',x-m.dy*88,y+m.dx*88,x+m.dy*88,y-m.dx*88,'#ef8596',.67,8);
+   for(const t of [0,.26,.52]){
+    const wave=()=>{for(const e of run.enemies){
+     if(e.hp<=0)continue;const u=e.x-x,v=e.y-y;
+     if(Math.abs(u*m.dx+v*m.dy)>28+e.r||Math.abs(v*m.dx-u*m.dy)>87+e.r)continue;
+     harm(e,m.d*.46,m.ink);phaseSlow(e,.31,1.16);
+    }
+    emit('learned-trail',x-m.dy*88,y+m.dx*88,x+m.dy*88,y-m.dx*88,'#b7dfff',.23,7);};
+    if(t)learnedAfter(t,wave);else wave();
+   }
+  }}
+ ],
+ hulk:[
+  {name:'岩石投げ',icon:'⬣',description:'地面から拾った岩を放物線で投げ、落ちた場所の敵を巻き込む。',upgrade:'岩の一撃と着地の衝撃が強くなる。',range:286,cd:4.3,damage:55,action:m=>{
+   poseHero('punch',m.a,.34);
+   const travel=Math.min(.43,.24+hyp(m.tx-m.x,m.ty-m.y)*.00075);
+   emit('rock-arc',m.x,m.y,m.tx,m.ty,'#ada596',travel,15);
+   learnedAfter(travel,()=>{
+    const r=66+Math.min(33,2*m.l);
+    heroCrush(m.tx,m.ty,r,m.d,'#d1bb99',{push:23});
+    emit('ring',m.tx,m.ty,9,r,'#bda485',.37);flare(m.tx,m.ty,'#bba285',9);
+   });
+  }},
+  {name:'ストラングルホールド',icon:'➠',description:'短い突進で前の敵に体当たりし、通路の敵を左右に薙ぎ払う。',upgrade:'体当たりが強くなり、押しのける範囲がわずかに広がる。',range:153,cd:4.65,damage:53,action:m=>{
+   const len=Math.min(126,hyp(m.tx-m.x,m.ty-m.y)+13),dx=m.dx,dy=m.dy;
+   const travel=Math.min(35,hyp(m.tx-m.x,m.ty-m.y)*.38);
+   poseHero('punch',m.a,.32);run.inv=Math.max(run.inv,.24);
+   for(const e of run.enemies){
+    if(e.hp<=0)continue;
+    const u=e.x-m.x,v=e.y-m.y,l=u*dx+v*dy,side=v*dx-u*dy;
+    if(l<0||l>len+e.r||Math.abs(side)>31+Math.min(12,m.l)+e.r)continue;
+    harm(e,m.d,'#b7d899');if(e.hp>0){const shove=(side>=0?1:-1)*(isBoss(e.k)?10:35);e.x-=dy*shove;e.y+=dx*shove;}
+   }
+   run.x+=dx*travel;run.y+=dy*travel;
+   emit('learned-trail',m.x,m.y,m.x+dx*len,m.y+dy*len,'#a69a76',.37,19);
+   flare(run.x,run.y,'#b2a381',6);
+  }},
+  {name:'ヘビー・ブロー',icon:'✊',description:'一体を拳で遠くへ殴り飛ばし、飛ばされた先の群れも巻き込む。',upgrade:'拳と衝突の両方のダメージが伸びる。',range:96,cd:3.65,damage:50,action:m=>{
+   poseHero('punch',m.a,.35);const force=isBoss(m.e.k)?18:114;
+   const ox=m.tx+m.dx*force,oy=m.ty+m.dy*force;
+   harm(m.e,m.d,m.ink);learnedPush(m.e,m.x,m.y,force);
+   emit('learned-trail',m.tx,m.ty,ox,oy,'#d4eeb4',.26,13);
+   learnedAfter(.15,()=>{for(const e of run.enemies){if(e===m.e||e.hp<=0||hyp(e.x-ox,e.y-oy)>58+e.r)continue;harm(e,m.d*.72,m.ink);}
+    emit('ring',ox,oy,9,67,'#dff8bc',.37);flare(ox,oy,m.ink,5);});
+  }},
+  {name:'ワールド・ブレイカー',icon:'☄',description:'目の前の一体を掴んで連続で地面に叩きつけ、最後に投げ飛ばす。',upgrade:'重い連続技の一撃一撃が強くなる。',range:91,cd:6.35,damage:50,action:m=>{
+   const e=m.e,boss=isBoss(e.k);poseHero('punch',m.a,.62);
+   const slam=(last)=>{
+    if(e.hp<=0||!run.enemies.includes(e))return;
+    harm(e,last?m.d*.86:m.d*.45,m.ink);phaseSlow(e,.63,.29);
+    if(!boss&&e.hp>0&&!last){e.x=run.x+m.dx*42;e.y=run.y+m.dy*42;}
+    heroCrush(e.x,e.y,last?71:44,m.d*.23,m.ink,{push:last?18:0});
+    if(last)learnedPush(e,run.x,run.y,79);
+    emit('ring',e.x,e.y,4,last?82:51,'#d6fd91',.29);
+   };slam(false);learnedAfter(.21,()=>slam(false));learnedAfter(.42,()=>slam(true));
+  }}
+ ],
+ thor:[
+  {name:'ムジョルニア・バッシュ',icon:'✥',description:'ハンマーを近くの標的の頭上へ打ち下ろし、標的の周囲をまとめて撃つ。',upgrade:'打ち下ろしがさらに強くなる。',range:108,cd:3.2,damage:54,action:m=>{
+   poseHero('axe',m.a,.27);
+   learnedAfter(.13,()=>{if(m.e.hp<=0||hyp(m.e.x-run.x,m.e.y-run.y)>154)return;
+    const x=m.e.x,y=m.e.y;heroCrush(x,y,62+Math.min(28,m.l*2),m.d,m.ink);
+    emit('line',x-21,y-91,x,y,'#d0e8ff',.39);emit('ring',x,y,6,76,'#c9d9ff',.36);
+   });
+  }},
+  {name:'ハンマー・スロー',icon:'⌑',description:'ムジョルニアを真っすぐ投げ、貫通する一撃を放つ。斧投げのような落雷は起こらない。',upgrade:'貫通するハンマーの威力が上がる。',range:258,cd:3.25,damage:48,action:m=>{
+   poseHero('throw',m.a,.29);
+   learnedBolt(m.x,m.y,m.a,555,m.d,'#e1edff',.63,5,'hammer');
+  }},
+  {name:'ストーム・サージ',icon:'⇝',description:'雷をまとって前進し、通り道の敵を片側へ押しのける。',upgrade:'雷撃が強くなり、少し広い通り道を作れる。',range:173,cd:4.5,damage:45,action:m=>{
+   const len=Math.min(108,hyp(m.tx-m.x,m.ty-m.y)*.66),w=36+Math.min(17,m.l);
+   for(const e of run.enemies){
+    if(e.hp<=0)continue;const ux=e.x-m.x,uy=e.y-m.y,l=ux*m.dx+uy*m.dy,lateral=uy*m.dx-ux*m.dy;
+    if(l<0||l>len+75+e.r||Math.abs(lateral)>w+e.r)continue;
+    harm(e,m.d,m.ink);if(e.hp>0){const p=isBoss(e.k)?9:38;e.x-=p*m.dy;e.y+=p*m.dx;phaseSlow(e,.21,.73);}
+   }
+   run.x+=m.dx*len;run.y+=m.dy*len;run.inv=Math.max(run.inv,.22);poseHero('axe',m.a,.32);
+   emit('line',m.x,m.y,run.x,run.y,'#d8e5ff',.45);emit('beam',m.x,m.y,run.x,run.y,m.ink,.32,w*.61);
+  }},
+  {name:'アウェイクニング・ルーン',icon:'ᛟ',description:'足元に雷のルーンを刻み、時間差で周囲４方向へ光弾を放つ。',upgrade:'複数回走る光弾がより強くなる。',range:286,cd:6.15,damage:31,action:m=>{
+   const x=m.x,y=m.y;emit('ring',x,y,11,75,'#b7bcff',.73);flare(x,y,m.ink,5);
+   for(const [i,t] of [.12,.36,.60].entries())learnedAfter(t,()=>{
+    for(let j=0;j<4;j++)learnedBolt(x,y,m.a+j*Math.PI*.5+i*.36,415,m.d*.64,'#a3c0ff',.66,2,'orb');
+    emit('ring',x,y,7,28,'#eef5ff',.22);
+   });
+  }}
+ ]
+});
+
+// Extra learned attacks. The four heroes' existing learned card, controls and common IDs remain unchanged.
+// Black Widow: Marvel bio establishes the Red Room operative's combat training and bracelet toolkit.
+// https://www.marvel.com/characters/black-widow-natasha-romanova/in-comics
+// https://lumiere-a.akamaihd.net/v1/documents/black_widow_production_notes_final_06-18-21_bf74ed57.pdf#page=16
+// Clint Barton: officially licensed Marvel's Avengers details a katana and distinct trick-arrow payloads.
+// https://blog.playstation.com/2021/02/16/hawkeye-is-coming-to-marvels-avengers-on-march-18/
+// Scott Lang: Disney's film activity packet confirms resizing and communication with ants; quantum effects are game adaptations.
+// https://impact.disney.com/app/uploads/2022/01/Ant-Man-and-the-Wasp-Activity-Packet-Final.pdf
+// https://d23.com/answering-import-ant-questions-about-marvel-studios-ant-man-and-the-wasp-quantumania/
+// The names and timing of moves not named in those sources are original game adaptations, not attributed quotations.
+Object.assign(expandedMoves,{
+ widow:[
+ {name:'グラップル・テイクダウン',icon:'⤨',description:'目の前の負傷した敵をワイヤーで引き倒す。体力の少ない通常敵にはとどめ。',upgrade:'とどめを刺せる範囲と打撃の威力が上がる。',range:148,cd:2.15,damage:36,action:({l,x,y,e,tx,ty,a,dx,dy,d,ink})=>{
+  poseHero('phase',a,.25);emit('thread',x,y,tx,ty,ink,.34);
+  const d0=hyp(tx-x,ty-y);
+  if(!isBoss(e.k)&&d0>35){const f=Math.min(d0-34,52+l*1.1);e.x-=dx*f;e.y-=dy*f}
+  const finish=!isBoss(e.k)&&e.hp<=e.max*Math.min(.39,.16+.014*l);
+  harm(e,finish?e.hp+.01:d,ink);emit('slash',e.x,e.y,a+Math.PI,35,ink,.31,1.15);
+ }},
+ {name:'遮蔽グレネード',icon:'◌',description:'煙幕に入った敵の射撃を一時妨害し、視界を奪う。',upgrade:'煙幕が広がり、妨害も長くなる。',range:300,cd:4.7,damage:22,action:({l,x,y,tx,ty,d,ink})=>{
+  const r=78+Math.min(61,3.7*l),color='#a2d7c7';
+  emit('thread',x,y,tx,ty,color,.24);emit('ring',tx,ty,6,r,color,.43);
+  for(const t of [.19,.52,.86])learnedAfter(t,()=>{
+   for(const v of run.enemies){if(v.hp<=0||hyp(v.x-tx,v.y-ty)>r+v.r)continue;
+    const wait=(isBoss(v.k)?.41:.98)+Math.min(.35,l*.021);
+    if(Number.isFinite(v.shooter))v.shooter=Math.max(v.shooter,wait);
+    if(t===.19)harm(v,d,color);
+   }
+   emit('ring',tx,ty,r*.46,r,color,.35);
+  });
+ }},
+ {name:'レッドルームのカウンター',icon:'⤵',description:'接触寸前まで迫った敵の横に身をかわし、横から反撃する。',upgrade:'返し技の威力が上がり、回避の間隔が縮まる。',range:59,cd:2.45,damage:49,action:({l,x,y,e,tx,ty,a,dx,dy,d,ink})=>{
+  if(hyp(tx-x,ty-y)>35+Math.min(19,l*1.6)+e.r*.36)return false;
+  run.inv=Math.max(run.inv,.33+Math.min(.21,l*.016));
+  const ox=x+dy*29,oy=y-dx*29;
+  poseHero('phase',a,.27);emit('slash',ox,oy,a+Math.PI*.24,58,ink,.32,.74);
+  harm(e,d,ink);learnedPush(e,ox,oy,22);
+ }},
+ {name:'遅延ワイヤートラップ',icon:'⌁',description:'敵の進路を横切るワイヤーを張る。少し後に線に触れた敵が転倒する。',upgrade:'ワイヤーの長さと巻き込んだ敵への威力が上がる。',range:230,cd:3.25,damage:35,action:({l,x,y,tx,ty,a,dx,dy,d,ink})=>{
+  const h=49+Math.min(51,4*l),s=Math.min(36,hyp(tx-x,ty-y)*.24);
+  const ax=tx-dx*s+dy*h,ay=ty-dy*s-dx*h,bx=ax-2*dy*h,by=ay+2*dx*h;
+  emit('thread',ax,ay,bx,by,ink,.71);emit('ring',ax,ay,3,9,ink,.38);emit('ring',bx,by,3,9,ink,.38);
+  learnedAfter(.50,()=>{
+   const wx=bx-ax,wy=by-ay,len2=wx*wx+wy*wy;let landed=false;
+   for(const v of run.enemies){if(v.hp<=0)continue;
+    const q=clamp(((v.x-ax)*wx+(v.y-ay)*wy)/len2,0,1);
+    if(hyp(v.x-(ax+q*wx),v.y-(ay+q*wy))<v.r+16){harm(v,d,ink);phaseSlow(v,.69,1.7);landed=true;}
+   }
+   if(landed)emit('thread',ax,ay,bx,by,'#e5fff2',.4);
+  });
+ }}
+ ],
+ ronin:[
+ {name:'スプリット・アロー',icon:'⫷',description:'最初に当たった敵の位置から、三方へ小矢を飛ばす。',upgrade:'小矢の威力と、貫通できる数が上がる。',range:410,cd:2.05,damage:36,action:({l,x,y,e,tx,ty,a,d,ink})=>{
+  const f=.13+Math.min(.16,hyp(tx-x,ty-y)/1400);emit('arrow-streak',x,y,tx,ty,ink,f,4);
+  learnedAfter(f,()=>{
+   const xx=run.enemies.includes(e)&&e.hp>0?e.x:tx,yy=run.enemies.includes(e)&&e.hp>0?e.y:ty;
+   if(run.enemies.includes(e)&&e.hp>0)harm(e,d,ink);
+   for(const off of [-.45,0,.45])learnedBolt(xx+Math.cos(a+off)*16,yy+Math.sin(a+off)*16,a+off,452,d*.57,ink,.52,1+Math.min(3,Math.floor(l/5)),'arrow');
+   emit('ring',xx,yy,3,22,ink,.28);
+  });
+ }},
+ {name:'吸着式爆発矢',icon:'✹',description:'敵に張り付いた矢が少し遅れて爆発。相手が動くと爆発する場所も動く。',upgrade:'爆発の範囲と威力が上がる。',range:385,cd:3.05,damage:56,action:({l,x,y,e,tx,ty,d,ink})=>{
+  const fuse=.76,r=61+Math.min(53,l*4.5);
+  emit('arrow-streak',x,y,tx,ty,ink,.18,4);
+  for(const t of [.25,.51])learnedAfter(t,()=>{
+   const alive=run.enemies.includes(e)&&e.hp>0;emit('ring',alive?e.x:tx,alive?e.y:ty,4,16+t*29,'#ffae7c',.30);
+  });
+  learnedAfter(fuse,()=>{
+   const alive=run.enemies.includes(e)&&e.hp>0,xx=alive?e.x:tx,yy=alive?e.y:ty;
+   heroCrush(xx,yy,r,d,'#ffae7c',{push:20});emit('ring',xx,yy,8,r,'#ffae7c',.47);flare(xx,yy,'#ffe5b0',8);
+  });
+ }},
+ {name:'ローニンの連ね斬り',icon:'⌘',description:'近い敵へ刀の連撃。敵が倒れると次の一太刀は別の相手に向かう。',upgrade:'一太刀の威力が上がる。',range:95,cd:2.65,damage:33,action:({l,x,y,a,d,ink})=>{
+  const r=100+Math.min(31,l*2.3),visited=new Set();
+  for(const t of [0,.16,.31])learnedAfter(t,()=>{
+   const sx=run.x,sy=run.y,v=nearest(sx,sy,r,visited)||nearest(sx,sy,r);
+   if(!v)return;visited.add(v.id);
+   const b=Math.atan2(v.y-sy,v.x-sx);poseHero('phase',b,.19);
+   emit('slash',sx,sy,b,r,ink,.27,t===.31?.9:.58);harm(v,d*(t===.31?1.35:.83),ink);
+  });
+ }},
+ {name:'ショック・アロー',icon:'ϟ',description:'電撃矢が標的に刺さると足を止める。敵が突進の途中なら押し返す。',upgrade:'拘束時間と威力が上がる。',range:355,cd:3.5,damage:42,action:({l,x,y,e,tx,ty,d,ink})=>{
+  const color='#b8e5ff';emit('arrow-streak',x,y,tx,ty,color,.20,5);
+  learnedAfter(.20,()=>{
+   if(!run.enemies.includes(e)||e.hp<=0)return;
+   const charging=(e.action==='dash'||e.action==='warn');
+   if(charging&&!isBoss(e.k)){e.action=null;e.actionTime=0;e.shooter=Math.max(e.shooter||0,1.30);learnedPush(e,x,y,37)}
+   phaseSlow(e,charging?.56:.72,1.7+Math.log1p(l)*.26);
+   harm(e,d*(charging?1.32:1),color);emit('ring',e.x,e.y,4,33,color,.35);flare(e.x,e.y,color,5);
+  });
+ }}
+ ],
+ ant:[
+ {name:'アント・スウォーム',icon:'⁙',description:'仲間のアリが四方から一体を囲み、集中攻撃。狙われた敵は追撃を受ける。',upgrade:'包囲の攻撃力が上がる。',range:260,cd:3.1,damage:44,action:({l,x,y,e,tx,ty,d,ink})=>{
+  const rad=44+Math.min(46,l*3.3);
+  for(let i=0;i<4;i++)learnedAfter(i*.14,()=>{
+   const live=run.enemies.includes(e)&&e.hp>0,v=live?e:nearest(tx,ty,rad);
+   if(!v)return;const a=i*Math.PI*.5+.3;
+   const xx=v.x+Math.cos(a)*(rad+12),yy=v.y+Math.sin(a)*(rad+12);
+   emit('learned-ant',xx,yy,v.x,v.y,'#d58b86',.26);emit('ring',v.x,v.y,3,12,ink,.24);harm(v,d*(live?.34:.19),ink);
+  });
+ }},
+ {name:'ピム粒子・巨大ペレット',icon:'◉',description:'放り投げた小さな塊が空中で巨大化。遠くに落下して広く敵を押しのける。',upgrade:'落下の範囲と威力が上がる。',range:345,cd:3.8,damage:62,action:({l,x,y,tx,ty,a,d,ink})=>{
+  const r=80+Math.min(64,l*4.5);
+  emit('learned-pym',x,y,tx,ty,ink,.67,15);
+  learnedAfter(.30,()=>emit('ring',tx,ty,r*.52,r,ink,.41));
+  learnedAfter(.67,()=>{heroCrush(tx,ty,r,d,ink,{push:43});emit('ring',tx,ty,8,r,ink,.44);flare(tx,ty,ink,9)});
+ }},
+ {name:'量子の残響',icon:'⧖',description:'狙った地点に量子の残像を残す。残像と今いる場所の間を、遅れて一閃が走る。',upgrade:'一閃の太さと威力が上がる。',range:255,cd:3.35,damage:48,action:({l,x,y,tx,ty,d,ink})=>{
+  const color='#f3a7df';emit('ring',tx,ty,6,29,color,.65);
+  learnedAfter(.70,()=>{
+   const sx=run.x,sy=run.y,ax=tx-sx,ay=ty-sy,len=hyp(ax,ay);
+   if(len>470){emit('ring',tx,ty,2,19,color,.32);return}
+   if(len>4)learnedLine(sx,sy,Math.atan2(ay,ax),len+19,18+Math.min(22,l*2),d,color);
+   else heroCrush(tx,ty,28,d,color);
+   emit('thread',sx,sy,tx,ty,color,.46);
+  });
+ }},
+ {name:'アリの回収隊',icon:'♢',description:'敵に食いつくアリを送り、その近くの経験石を少しずつ持ち帰らせる。',upgrade:'回収できる経験石の数と打撃の強さが上がる。',range:290,cd:4.35,damage:31,action:({l,x,y,e,tx,ty,d,ink})=>{
+  emit('learned-ant',x,y,tx,ty,ink,.28);harm(e,d,ink);
+  const rad=105+Math.min(62,l*3),limit=3+Math.min(6,Math.floor(l/3));
+  const batch=run.gems.filter(g=>hyp(g.x-tx,g.y-ty)<=rad).sort((a,b)=>hyp(a.x-tx,a.y-ty)-hyp(b.x-tx,b.y-ty)).slice(0,limit);
+  batch.forEach((g,j)=>learnedAfter(.25+j*.055,()=>{
+   if(!run.gems.includes(g))return;emit('learned-ant',g.x,g.y,run.x,run.y,'#ebc4a7',.28);
+   g.x=run.x;g.y=run.y;
+  }));
+ }}
+ ],
+ crimson:[
+ {name:'火種の連火',icon:'✵',description:'火種を飛ばす。倒すたび火が近くの敵に乗り移る。',upgrade:'火の威力と乗り移れる上限が上がる。',range:310,cd:2.5,damage:45,action:({l,x,y,e,d,ink})=>{
+  let v=e,px=x,py=y;const seen=new Set(),limit=2+Math.min(5,Math.floor(l/4));
+  for(let i=0;i<limit&&v;i++){
+   emit('thread',px,py,v.x,v.y,'#ffad76',.33);harm(v,d*Math.pow(.91,i),ink);
+   if(v.hp>0)break;seen.add(v.id);px=v.x;py=v.y;v=nearest(px,py,104+Math.min(60,l*4),seen);
+  }
+ }},
+ {name:'薄明の刻印',icon:'☉',description:'刻印をつけた敵に短時間で追撃を重ねると、追加の火が炸裂。',upgrade:'刻印が残る時間と、炸裂の威力が上がる。',range:350,cd:3.4,damage:42,action:({l,x,y,e,tx,ty,d,ink})=>{
+  harm(e,d*.34,ink);const markedHp=e.hp;
+  emit('ring',tx,ty,6,28,ink,.44);
+  const delay=1.05+Math.min(.62,l*.055);
+  learnedAfter(delay,()=>{
+   if(!run.enemies.includes(e)||e.hp<=0)return;
+   const loss=Math.max(0,markedHp-e.hp),power=d*.27+Math.min(d*1.36,loss*.48);
+   harm(e,power,ink);emit('ring',e.x,e.y,5,loss>0?48:22,ink,.32);if(loss>0)flare(e.x,e.y,ink,8);
+  });
+ }},
+ {name:'煤灯の身代わり',icon:'♟',description:'敵のそばに囮を灯す。周囲の敵を短く引き付け、囮が燃えたところを叩く。',upgrade:'引き付ける範囲と爆ぜる火の威力が上がる。',range:295,cd:4.1,damage:47,action:({l,x,y,tx,ty,dx,dy,d,ink})=>{
+  const ax=tx+dx*34,ay=ty+dy*34,r=68+Math.min(59,l*4.4);
+  emit('thread',x,y,ax,ay,ink,.30);emit('ring',ax,ay,8,38,'#e1adfa',.68);
+  learnedAfter(.31,()=>{
+   for(const v of run.enemies){
+    if(v.hp<=0||isBoss(v.k)||hyp(v.x-ax,v.y-ay)>r+16)continue;
+    const f=.30+Math.min(.16,l*.012);v.x+=(ax-v.x)*f;v.y+=(ay-v.y)*f;
+   }
+   emit('ring',ax,ay,12,r,'#e1adfa',.35);
+  });
+  learnedAfter(.69,()=>{heroCrush(ax,ay,r*.56,d,ink);emit('ring',ax,ay,5,r*.56,ink,.41);});
+ }},
+ {name:'暁を裂く蹴り糸',icon:'✣',description:'糸を地面に引っ掛けて高く蹴り上げ、着地の一撃で一体を叩く。相手が近いほど強い。',upgrade:'着地の一撃と、近い相手への追撃が強くなる。',range:165,cd:2.7,damage:50,action:({l,x,y,e,tx,ty,a,d,ink})=>{
+  const dist=hyp(tx-x,ty-y),pivot=a+Math.PI*.57,ex=x+Math.cos(pivot)*74,ey=y+Math.sin(pivot)*74;
+  emit('thread',x,y,ex,ey,ink,.46);poseHero('phase',a,.22);
+  learnedAfter(.27,()=>{
+   if(!run.enemies.includes(e)||e.hp<=0||hyp(e.x-run.x,e.y-run.y)>198)return;
+   const power=.74+Math.max(0,1-dist/165)*.68;
+   emit('slash',e.x,e.y,a+Math.PI,42,ink,.32,1.16);harm(e,d*power,ink);
+   if(dist<80)learnedPush(e,run.x,run.y,24+Math.min(30,l*2.5));
+  });
+ }}
+ ]
+});
+
+/*
+Official references:
+War Machine weaponry and Gauntlet Gun: https://www.fantasyflightgames.com/product/war-machine/
+War Machine card names Full Auto & Scorched Earth: https://www.fantasyflightgames.com/en/news/2021/7/15/locked-and-loaded/
+Falcon flight, Redwing, aerial recon: https://www.fantasyflightgames.com/en/news/2025/3/20/flying-high/
+Falcon's MCU Redwing drone and flight gear: https://www.sideshow.com/collectibles/marvel-falcon-hot-toys-902689
+Winter Soldier skill names: https://www.marvelrivals.com/heroes/29jechwuy3hum/index.html
+Scarlet Witch skill names: https://www.marvelrivals.com/m/balancepost/20260908/41667_1313334.html
+Vision Solar Gem / Density Control / Phase Disruption / Intangible: https://www.fantasyflightgames.com/en/news/2025/8/21/synthezoid-smackdown/
+Names describing Falcon's moves and War Machine's 3rd/4th attacks are original game labels riffing on the gear.
+Exact names from related licensed games establish terminology, not MCU-canon move lists; all gameplay here adapted independently.
+*/
+Object.assign(expandedMoves,{
+war:[
+ {name:'フルオート',icon:'▤',description:'狙い直しながら三回に分けて連射。近づく別の敵にも対応する。',upgrade:'各射の貫通力と威力が上がる。',range:390,cd:2.75,damage:12,action:({l,x,y,a,d,ink})=>{
+  const volley=()=>{const q=nearest(run.x,run.y,420),u=q?Math.atan2(q.y-run.y,q.x-run.x):a;
+   for(let i=-1;i<=1;i++)learnedBolt(run.x,run.y,u+i*.075,535,d,'#c8a984',.79,1+Math.min(2,Math.floor(l/7)),'bullet');
+   emit('kin-dust-impact',run.x+Math.cos(u)*15,run.y+Math.sin(u)*15,1,13,'#a28972',.17);};
+  poseHero('phase',a,.43);volley();learnedAfter(.19,volley);learnedAfter(.38,volley);
+ }},
+ {name:'スコーチド・アース',icon:'✹',description:'着弾地点を三つに分けて前方を順番に砲撃する。',upgrade:'砲弾の爆風と威力が伸びる。',range:330,cd:3.5,damage:39,action:({l,x,y,tx,ty,a,dx,dy,d})=>{
+  const width=53+Math.min(28,l*2),r=37+Math.min(32,2.2*l);
+  for(const [i,k] of [[0,0],[1,1],[2,-1]]){const ex=tx-dy*k*width,ey=ty+dx*k*width;
+   learnedAfter(.13*i,()=>{emit('kin-shell',x,y,ex,ey,'#d6a67d',.37,6);
+    learnedAfter(.23,()=>{heroCrush(ex,ey,r,d,'#d6a67d',{push:13});emit('kin-dust-impact',ex,ey,2,r,'#bd9a84',.42);});});
+  }
+ }},
+ {name:'クロスファイア',icon:'✜',description:'左右から狙いを交差させる。交点にいる敵に弾が重なる。',upgrade:'二方向から飛ぶ弾の威力が上がる。',range:310,cd:2.52,damage:26,action:({x,y,tx,ty,dx,dy,d,l})=>{
+  for(const side of [-1,1]){const sx=x-dy*side*35,sy=y+dx*side*35,u=Math.atan2(ty-sy,tx-sx);
+   learnedBolt(sx,sy,u,520,d,'#d1b795',.77,2+Math.min(2,Math.floor(l/9)),'bullet');emit('kin-dust-impact',sx,sy,2,12,'#b9a089',.22);
+  }
+ }},
+ {name:'ロックオン・ロケット',icon:'◉',description:'大きな敵を優先してロック。少し遅れて単体に強力なロケットを当てる。',upgrade:'大型狙いの一撃が強くなる。',range:410,cd:3.31,damage:69,action:({x,y,e,d})=>{
+  let q=e;for(const v of run.enemies)if(v.hp>0&&v.r>q.r&&hyp(v.x-x,v.y-y)<410)q=v;
+  emit('ring',q.x,q.y,10,q.r+10,'#f6a461',.73);
+  learnedAfter(.49,()=>{if(q.hp<=0||!run.enemies.includes(q))return;
+   emit('kin-shell',run.x,run.y,q.x,q.y,'#f5a67b',.35,7);
+   learnedAfter(.22,()=>{if(q.hp<=0||!run.enemies.includes(q))return;
+    harm(q,d*(1+Math.min(.65,Math.max(0,q.r-10)*.027)),'#ffd0a2');emit('kin-dust-impact',q.x,q.y,4,31,'#bb8f78',.32);
+   });});
+ }}
+],
+falcon:[
+ {name:'ウィング・シアー',icon:'⌁',description:'両翼を交差させ、敵の前後を二方向から切り抜ける。',upgrade:'切り抜ける距離と斬撃の威力が上がる。',range:240,cd:2.51,damage:28,action:({l,x,y,tx,ty,a,dx,dy,d,ink})=>{
+  for(const side of [-1,1]){const sx=x-dy*side*39,sy=y+dx*side*39,ex=tx+dx*54+dy*side*26,ey=ty+dy*54-dx*side*26,u=Math.atan2(ey-sy,ex-sx);
+   learnedLine(sx,sy,u,hyp(ex-sx,ey-sy),15+Math.min(11,l),d,ink);
+   emit('kin-wing',sx,sy,ex,ey,'#dcaea6',.32,9);
+  }
+ }},
+ {name:'エアリアル・マーク',icon:'⊙',description:'上空から後方の敵に印。次の偵察が同じ印を捉えると、威力が上がる。',upgrade:'追い打ちの威力と偵察の有効距離が伸びる。',range:360,cd:2.62,damage:40,action:({l,x,y,e,d,ink})=>{
+  const reach=390+Math.min(65,l*4);
+  let q=run.enemies.find(v=>v.hp>0&&v.falconAerial>run.t&&hyp(v.x-x,v.y-y)<reach),repeat=!!q;
+  if(!q){q=e;for(const v of run.enemies){const dist=hyp(v.x-x,v.y-y);if(v.hp>0&&dist<reach&&dist>hyp(q.x-x,q.y-y))q=v;}}
+  harm(q,d*(repeat?2.05:.85),ink);q.falconAerial=repeat?0:run.t+7.4;
+  emit('kin-drone',q.x-38,q.y-95,q.x+55,q.y+20,'#dcb8a0',.43,9);emit('ring',q.x,q.y,repeat?2:32,repeat?46:q.r+8,'#dca398',.41);
+ }},
+ {name:'ウィング・ガード',icon:'◇',description:'翼で正面の敵弾を弾き、弾を防いだ数に応じて反撃する。',upgrade:'反撃の威力が上がる。',range:265,cd:3.03,damage:24,action:({l,x,y,a,dx,dy,d,ink})=>{
+  let saved=0;for(let i=run.shots.length-1;i>=0;i--){const b=run.shots[i],u=b.x-x,v=b.y-y;if(saved>=5||!b.enemy||hyp(u,v)>106||u*dx+v*dy<3)continue;
+   saved++;emit('kin-dust-impact',b.x,b.y,2,11,'#b5a4a7',.21);run.shots.splice(i,1);
+  }
+  const r=113+Math.min(72,l*4);
+  learnedLine(x,y,a,r,31,d*(1+saved*.3),ink,5);emit('kin-wing',x,y,x+dx*r,y+dy*r,'#edc3b4',.34,16);
+ }},
+ {name:'バンク・ロール',icon:'⤿',description:'左右へ短くロールして一時回避。飛び抜けた横の敵を翼端で切る。',upgrade:'横移動時の斬撃が強くなる。',range:160,cd:3.51,damage:44,action:({l,x,y,e,a,dx,dy,d,ink})=>{
+  const side=e.id%2===0?1:-1,dist=38+Math.min(16,l*1.1),u=a+side*1.22;
+  const ex=x+Math.cos(u)*dist,ey=y+Math.sin(u)*dist;
+  run.x=ex;run.y=ey;run.inv=Math.max(run.inv,.42);
+  learnedLine(x,y,u,dist+75,24,d,ink,14);emit('kin-wing',x,y,ex,ey,'#e7b8b0',.36,10);
+ }}
+],
+winter:[
+ {name:'トルーパーズ・フィスト',icon:'✊',description:'近くの敵を連打。最初の一撃で押し返し、追撃で前方ラインを打ち抜く。',upgrade:'追撃の威力が上がる。',range:121,cd:2.51,damage:43,action:({l,x,y,e,a,dx,dy,d,ink})=>{
+  harm(e,d,ink);learnedPush(e,x,y,29);
+  emit('kin-footstrike',x,y,e.x,e.y,'#dabaa4',.24,9);
+  learnedAfter(.21,()=>{const r=145+Math.min(42,l*2);
+   learnedLine(x,y,a,r,21,d*.68,ink,12);emit('kin-fissure',x,y,x+dx*r,y+dy*r,'#b1a995',.27,8);
+  });
+ }},
+ {name:'テインテッド・ボルテージ',icon:'ϟ',description:'義手の電撃を標的に当て、向こう側の敵へ二回まで連鎖させる。',upgrade:'電撃の威力と連鎖距離が上がる。',range:286,cd:2.63,damage:33,action:({l,x,y,e,d})=>{
+  let q=e,sx=x,sy=y;const seen=new Set();
+  for(let j=0;j<3&&q;j++){emit('line',sx,sy,q.x,q.y,'#badff5',.31);harm(q,d*(1-j*.22),'#b9d2ee');phaseSlow(q,.25,1.1);
+   sx=q.x;sy=q.y;seen.add(q.id);q=nearest(sx,sy,80+Math.min(48,3*l),seen);
+  }
+ }},
+ {name:'シースレス・チャージ',icon:'▥',description:'体力が半分を切っている時は、広がる反撃弾を多く撃つ。',upgrade:'連射弾の威力が上がる。',range:360,cd:2.8,damage:16,action:({l,x,y,a,d,ink})=>{
+  const n=run.hp<run.max*.5?7:3;
+  for(let j=0;j<n;j++){const u=a+(j-(n-1)/2)*.087;
+   learnedBolt(x,y,u,590,d,ink,.68,1+Math.min(2,Math.floor(l/7)),'bullet');}
+  emit('kin-dust-impact',x+Math.cos(a)*17,y+Math.sin(a)*17,1,18,'#a18f84',.25);
+ }},
+ {name:'クラーケン・インパクト',icon:'●',description:'跳びかかる先を読み、遅れて着地。弱った敵により強い一撃を当てる。',upgrade:'着地攻撃の範囲と追い込みの威力が上がる。',range:215,cd:3.48,damage:47,action:({l,x,y,tx,ty,a,d})=>{
+  const rad=57+Math.min(42,3*l);
+  emit('kin-footstrike',x,y,tx,ty,'#c1ada0',.43,10);poseHero('phase',a,.41);
+  learnedAfter(.30,()=>{for(const v of run.enemies){if(v.hp>0&&hyp(v.x-tx,v.y-ty)<rad+v.r)
+    harm(v,d*(v.hp<v.max*.33?1.54:1),'#dac2b7');}
+   emit('kin-stomp',tx,ty,4,rad,'#a6a19d',.37);
+  });
+ }}
+],
+wanda:[
+ {name:'カオス・コントロール',icon:'♥',description:'孤立した敵から魔力を吸い、実際に与えたダメージの一部を回復に変える。',upgrade:'魔力吸収の威力と回復量が伸びる。',range:294,cd:3.26,damage:51,action:({l,x,y,e,d,ink})=>{
+  const others=run.enemies.filter(v=>v!==e&&v.hp>0&&hyp(v.x-e.x,v.y-e.y)<73).length;
+  const hit=d*(others?.73:1.34),before=e.hp;harm(e,hit,ink);
+  run.hp=Math.min(run.max,run.hp+Math.min(run.max*.065,Math.min(before,hit)*(.039+Math.min(.026,l*.0015))));
+  emit('beam',e.x,e.y,x,y,'#ee6f9c',.37,8);emit('phase-hex',x,y,10,25,'#f49aae',.36);
+ }},
+ {name:'クトニアン・バースト',icon:'✧',description:'三つの混沌弾を異なる角度から撃つ。敵が散らばっていても狙い分ける。',upgrade:'分裂弾の威力が上がる。',range:347,cd:2.61,damage:27,action:({x,y,e,a,dx,dy,d,ink})=>{
+  const seen=new Set();for(let j=0;j<3;j++){
+   const side=[0,-1,1][j],sx=x-dy*side*25,sy=y+dx*side*25;
+   const q=j===0?e:nearest(sx,sy,382,seen);if(q)seen.add(q.id);
+   const u=q?Math.atan2(q.y-sy,q.x-sx):a+side*.21;
+   learnedBolt(sx,sy,u,385,d,ink,.98,2,'rune');emit('phase-hex',sx,sy,3,18,ink,.23);
+  }
+ }},
+ {name:'スカーレット・ヘックス',icon:'♢',description:'敵に印をつけ、印の間に別の技で傷つけると呪いが強く炸裂する。',upgrade:'呪いが誘爆した時の威力が伸びる。',range:360,cd:3.12,damage:59,action:({l,e,d,ink})=>{
+  const before=e.hp,ex=e.x,ey=e.y;
+  emit('phase-hex',ex,ey,7,24+e.r,ink,.60);
+  learnedAfter(.57,()=>{const live=e.hp>0&&run.enemies.includes(e);
+   const tx=live?e.x:ex,ty=live?e.y:ey,r=39+Math.min(37,l*2);
+   const multiplier=live?(e.hp<before?1.61:.62):.85;
+   heroCrush(tx,ty,r,d*multiplier,ink);emit('phase-hex',tx,ty,5,r,ink,.42);
+  });
+ }},
+ {name:'リアリティ・イレイジャー',icon:'◎',description:'足元に魔法陣を広げて溜める。敵を引き寄せず、遅れて広範囲を一度だけ一掃。',upgrade:'魔法陣の大きさと威力が上がる。',range:203,cd:4.35,damage:78,action:({l,x,y,tx,ty,d,ink})=>{
+  const r=138+Math.min(64,l*3);
+  emit('phase-hex',x,y,r*.29,r,ink,.84);
+  learnedAfter(.78,()=>{heroCrush(x,y,r,d,ink,{push:27});emit('ring',x,y,3,r,ink,.40);emit('phase-hex',x,y,r*.46,r*1.08,'#ffc3d2',.40);});
+ }}
+],
+vision:[
+ {name:'フェイズ・ディスラプション',icon:'◌',description:'敵の内部をすり抜け、危険な遠距離攻撃をしばらく遅らせる。',upgrade:'妨害効果の長さと威力が上がる。',range:292,cd:2.83,damage:48,action:({l,x,y,e,tx,ty,a,dx,dy,d,ink})=>{
+  let q=e;for(const v of run.enemies)if(v.hp>0&&[3,4,8,9].includes(v.k)&&hyp(v.x-x,v.y-y)<290){q=v;break;}
+  harm(q,d,ink);
+  if(q.hp>0&&[3,4,8,9].includes(q.k))q.shooter=(Number.isFinite(q.shooter)?q.shooter:0)+Math.min(2.1,.7+l*.065);
+  phaseSlow(q,.45,1.4);emit('kin-footstrike',x,y,q.x,q.y,'#e8d5a7',.28,8);emit('phase-hex',q.x,q.y,6,Math.max(22,q.r+7),ink,.31);
+ }},
+ {name:'デンシティ・コントロール',icon:'◈',description:'密度を上げて構える。次の瞬間に受けたダメージの一部を取り戻し、足元へ反撃する。',upgrade:'反撃の威力と受け止める時間が上がる。',range:172,cd:3.32,damage:45,action:({l,x,y,e,d,ink})=>{
+  const hp=run.hp,dt=.34+Math.min(.20,l*.014);
+  emit('ring',x,y,14,26,'#f5dca0',dt+.10);
+  learnedAfter(dt,()=>{const lost=Math.max(0,hp-run.hp),r=56+Math.min(48,l*2.5);
+   if(lost>0){run.hp=Math.min(run.max,run.hp+lost*.5);heroCrush(run.x,run.y,r,d*(1+Math.min(1.12,lost/18)),ink,{push:25});emit('kin-stomp',run.x,run.y,3,r,'#bdac89',.38);}
+   else if(e.hp>0&&run.enemies.includes(e)){harm(e,d*.78,ink);emit('kin-dust-impact',e.x,e.y,3,29,'#c2b494',.27);}
+  });
+ }},
+ {name:'ソーラー・ジェム',icon:'☼',description:'額の光を頭上に留め、遅れて敵の位置に集束させる。',upgrade:'収束点の威力と範囲が上がる。',range:395,cd:3.36,damage:61,action:({l,x,y,e,tx,ty,d,ink})=>{
+  const sx=x,sy=y-52,r=45+Math.min(43,l*2.3);
+  emit('ring',sx,sy,2,18,ink,.49);
+  learnedAfter(.43,()=>{const live=e.hp>0&&run.enemies.includes(e),ex=live?e.x:tx,ey=live?e.y:ty;
+   emit('beam',sx,sy,ex,ey,ink,.28,12);heroCrush(ex,ey,r,d,ink);emit('ring',ex,ey,4,r,ink,.37);});
+ }},
+ {name:'インタンジブル・ストライク',icon:'⤹',description:'一瞬だけ身体を透過させ、狙った敵を抜けた先でもう一体を打つ。',upgrade:'二体目まで届く距離と威力が上がる。',range:230,cd:2.62,damage:42,action:({l,x,y,e,tx,ty,a,dx,dy,d,ink})=>{
+  harm(e,d,ink);const len=100+Math.min(62,l*3),wx=tx+dx*27,wy=ty+dy*27;
+  const p=nearest(wx,wy,len,new Set([e.id]));
+  if(p&&((p.x-tx)*dx+(p.y-ty)*dy)>0){harm(p,d*.82,ink);emit('kin-footstrike',tx,ty,p.x,p.y,'#d4c797',.27,8);}
+  emit('kin-footstrike',x,y,tx,ty,'#e4d1a7',.30,9);
+ }}
+]
+});
+
+// These are game adaptations, not claims that their move labels are screen-canon.
+// Wasp: Hope's wing-assisted shrinking and wrist gear: https://news.disney.com/ant-man-and-the-wasp-star-evangeline-lilly
+// Size-change + flight: https://cdn.marvel.com/u/prod/marvel/i/pdf/MMRPG_Rules-FAQ_20250327.pdf#page=3
+// Spider-Man: web-shooters, wall-crawling and agility: https://www.marvel.com/characters/spider-man-peter-parker/in-comics
+// Panther: vibranium weave costume: https://www.marvel.com/articles/movies/how-the-costumes-of-black-panther-brought-the-world-of-wakanda-to-life
+// Strange: Crimson Bands source for name; adapted effects, all other names descriptive: https://www.fantasyflightgames.com/en/news/2020/2/4/sorcerer-supreme/
+// Carol: flight, super strength and photon blasts: https://books.disney.com/content/uploads/2018/10/Powers-of-a-Girl-Sample.pdf#page=3
+{
+const ex=(m,theta,dist)=>[m.x+Math.cos(theta)*dist,m.y+Math.sin(theta)*dist];
+const targetAngle=(x,y,e)=>Math.atan2(e.y-y,e.x-x);
+const arc=(x,y,a,span,len,d,col,push=0)=>{
+ for(const z of run.enemies){if(z.hp<=0)continue;
+  const u=z.x-x,v=z.y-y,dd=hyp(u,v);
+  if(dd>len+z.r||Math.cos(Math.atan2(v,u)-a)<Math.cos(span))continue;
+  harm(z,d,col);if(push&&z.hp>0)learnedPush(z,x,y,push);
+ }
+ emit('slash',x,y,a,len,col,.34,span);
+};
+const dashLine=(x,y,a,len,w,d,col,push)=>{
+ const dx=Math.cos(a),dy=Math.sin(a);
+ for(const z of run.enemies){
+  if(z.hp<=0)continue;
+  const u=z.x-x,v=z.y-y,along=u*dx+v*dy;
+  if(along<-z.r||along>len+z.r||Math.abs(u*dy-v*dx)>w+z.r)continue;
+  harm(z,d,col);if(push&&z.hp>0)learnedPush(z,x,y,push);
+ }
+ emit('thread',x,y,x+dx*len,y+dy*len,col,.34);
+ emit('slash',x+dx*len*.54,y+dy*len*.54,a,31,col,.24,.72);
+};
+const guard=(x,y,r,limit,ink)=>{
+ let consumed=0;
+ for(let i=run.shots.length-1;i>=0&&consumed<limit;i--){const q=run.shots[i];if(!q.enemy||hyp(q.x-x,q.y-y)>r)continue;
+  emit('ring',q.x,q.y,2,13,ink,.25);run.shots.splice(i,1);consumed++;
+ }
+ return consumed;
+};
+const sigil=(x,y,r,ink,time=.34)=>{emit('ring',x,y,r*.65,r,ink,time);emit('ring',x,y,r*.34,r*.75,'#fff0c3',time*.86)};
+Object.assign(expandedMoves,{
+wasp:[
+ {name:'クロス・スティング',icon:'✦',description:'左右に回り込む飛行軌跡から、敵を交差する光弾で挟む。',upgrade:'光弾の威力と弾速が伸びる。',range:280,cd:2.15,damage:29,action:m=>{
+  poseHero('flick',m.a,.23);
+  for(const side of [-1,1]){
+   const x=m.x-m.dy*side*36+m.dx*18,y=m.y+m.dx*side*36+m.dy*18;
+   emit('line',m.x,m.y,x,y,'#fff2a7',.26);
+   learnedBolt(x,y,targetAngle(x,y,m.e),430+Math.min(185,m.l*8),m.d*.67,m.ink,.75,2,'stinger');
+  }
+ }},
+ {name:'縮小スレスレ飛行',icon:'↗',description:'小さくなって敵の群れをかすめ、折り返しの飛行で別の列も切り裂く。',upgrade:'すれ違いざまの攻撃範囲が広がる。',range:175,cd:3.15,damage:38,action:m=>{
+  const len=Math.min(217,153+m.l*2),width=Math.min(35,18+m.l);
+  poseHero('wasp-dive',m.a,.43);run.inv=Math.max(run.inv,.23);
+  dashLine(m.x,m.y,m.a,len,width,m.d*.69,m.ink,9);
+  const [x,y]=ex(m,m.a,len);
+  learnedAfter(.23,()=>dashLine(x-m.dy*19,y+m.dx*19,m.a+Math.PI,len,width,m.d*.61,'#ffeaba',6));
+ }},
+ {name:'ピム妨害ディスク',icon:'◎',description:'照準地点にディスクを置き、遅れて作動する縮小場で周囲の敵を鈍らせる。',upgrade:'縮小場の範囲と威力が伸びる。',range:290,cd:3.4,damage:34,action:m=>{
+  const r=Math.min(105,48+m.l*2.2);
+  emit('line',m.x,m.y,m.tx,m.ty,'#e4bf7c',.27);sigil(m.tx,m.ty,r,m.ink,.55);
+  learnedAfter(.47,()=>{heroCrush(m.tx,m.ty,r,m.d,m.ink,{slow:.60});emit('ring',m.tx,m.ty,r*.15,r,'#fff9cc',.38)});
+ }},
+ {name:'マルチロック・スティンガー',icon:'⋇',description:'最寄りの敵と、その周辺にいる別の敵を一体ずつ狙い撃つ。',upgrade:'狙える敵の数と光弾の威力が伸びる。',range:305,cd:2.75,damage:26,action:m=>{
+  const take=Math.min(5,2+Math.floor(m.l/4)),ids=new Set();
+  let foe=m.e;
+  for(let j=0;j<take&&foe;j++){
+   ids.add(foe.id);
+   learnedBolt(m.x,m.y,targetAngle(m.x,m.y,foe),515,m.d,m.ink,.83,1,'stinger');
+   emit('ring',foe.x,foe.y,4,15,m.ink,.22);
+   foe=nearest(m.tx,m.ty,118,ids);
+  }
+ }}
+],
+spider:[
+ {name:'ウェブ・ヤンク',icon:'⟐',description:'糸で敵を自分の手前に引き、引いた先の敵にも衝撃を与える。',upgrade:'引き寄せる距離と巻き込み範囲が伸びる。',range:270,cd:2.8,damage:38,action:m=>{
+  const z=m.e,r=Math.min(211,90+m.l*3),from=hyp(m.tx-m.x,m.ty-m.y);
+  const amount=Math.max(0,Math.min(from-42,isBoss(z.k)?29:r));
+  emit('thread',m.x,m.y,m.tx,m.ty,'#f6eafd',.4);
+  z.x-=m.dx*amount;z.y-=m.dy*amount;phaseSlow(z,.57,.68);
+  heroCrush(z.x,z.y,Math.min(62,30+m.l*1.5),m.d,m.ink,{slow:.31});
+  emit('ring',z.x,z.y,2,31,m.ink,.3);
+ }},
+ {name:'ウェブ・スイングキック',icon:'⌁',description:'糸を支点に、大きな弧を描いてキック。敵を外へはじき返す。',upgrade:'キックが届く距離と威力が伸びる。',range:132,cd:2.7,damage:47,action:m=>{
+  const len=Math.min(204,139+m.l*2);
+  const [x,y]=ex(m,m.a,len*.49);
+  poseHero('flick',m.a,.4);emit('thread',m.x,m.y,x-m.dy*67,y+m.dx*67-66,'#fff2fa',.4);
+  arc(m.x,m.y,m.a,1.13,len,m.d,m.ink,23);
+ }},
+ {name:'ウォール・リバウンド',icon:'◢',description:'壁を蹴る身のこなしで斜めから攻め、少し遅れて反対側から追撃する。',upgrade:'すれ違い攻撃の横幅と威力が伸びる。',range:175,cd:3.1,damage:35,action:m=>{
+  const [x,y]=ex(m,m.a,173),w=Math.min(41,16+m.l*1.15);
+  poseHero('flick',m.a,.42);run.inv=Math.max(run.inv,.19);
+  emit('thread',m.x,m.y,m.tx,m.ty,m.ink,.34);
+  dashLine(m.x-m.dy*38,m.y+m.dx*38,m.a-.215,203,w,m.d*.72,m.ink,9);
+  learnedAfter(.26,()=>dashLine(x-m.dy*41,y+m.dx*41,m.a+Math.PI+.22,209,w,m.d*.76,'#f2a8d4',7));
+ }},
+ {name:'ウェブ・ボム',icon:'✣',description:'糸の塊を飛ばし、時間差で広がる網に複数の敵を絡め取る。',upgrade:'網の範囲と発動時の威力が伸びる。',range:320,cd:3.85,damage:43,action:m=>{
+  const r=Math.min(121,53+m.l*2.8);
+  emit('thread',m.x,m.y,m.tx,m.ty,m.ink,.27);sigil(m.tx,m.ty,r,m.ink,.74);
+  learnedAfter(.55,()=>{
+   heroCrush(m.tx,m.ty,r,m.d,m.ink,{slow:.62});
+   for(let j=0;j<6;j++){const a=j*Math.PI/3;emit('thread',m.tx,m.ty,m.tx+Math.cos(a)*r,m.ty+Math.sin(a)*r,'#fff0fa',.49);}
+  });
+ }}
+],
+panther:[
+ {name:'パンサー・パウンス',icon:'◥',description:'短く飛びかかり、着地点の周囲を爪で切り裂く。',upgrade:'爪の威力と着地範囲が伸びる。',range:174,cd:3.25,damage:51,action:m=>{
+  const len=Math.max(0,Math.min(58,hyp(m.tx-m.x,m.ty-m.y)-25)),r=Math.min(105,69+m.l*1.4);
+  run.x+=m.dx*len;run.y+=m.dy*len;run.inv=Math.max(run.inv,.27);
+  poseHero('slice',m.a,.32);emit('ground',run.x,run.y,5,r,'#b5a0c8',.36);
+  arc(run.x,run.y,m.a,1.03,r,m.d,m.ink,17);
+ }},
+ {name:'ヴィブラニウム・連爪',icon:'⋮',description:'正面を二度切り裂く。初撃で怯ませ、踏みとどまった敵は返しの爪で斬る。',upgrade:'初撃と返しの爪の威力が伸びる。',range:98,cd:2.2,damage:38,action:m=>{
+  const len=Math.min(142,100+m.l*1.4);
+  poseHero('slice',m.a,.36);phaseSlow(m.e,.58,.33);
+  arc(m.x,m.y,m.a-.16,.78,len,m.d*.67,m.ink);
+  learnedAfter(.19,()=>arc(run.x,run.y,m.a+.18,1.05,len,m.d*.88,'#e5d2ff',16));
+ }},
+ {name:'キネティック・カウンター',icon:'❖',description:'近くの敵弾を受け止め、吸収した勢いを正面の爪撃に上乗せする。',upgrade:'防御できる弾の数と反撃威力が伸びる。',range:103,cd:3.6,damage:44,action:m=>{
+  const n=guard(m.x,m.y,91,Math.min(9,3+Math.floor(m.l/3)),m.ink);
+  poseHero('slice',m.a,.31);sigil(m.x,m.y,84,m.ink,.26);
+  arc(m.x,m.y,m.a,1.17,118,m.d*(1+n*.19),'#e4bbff',21);
+ }},
+ {name:'ワカンダ・ハント',icon:'◈',description:'爪の一撃で標的を足止めし、遅れて横の死角から追い打ち。',upgrade:'追撃の威力が伸び、足止めが長くなる。',range:116,cd:3.5,damage:48,action:m=>{
+  poseHero('slice',m.a,.46);
+  harm(m.e,m.d*.53,m.ink);phaseSlow(m.e,.63,.41+Math.min(.69,m.l*.04));
+  const x=m.tx-m.dx*44+m.dy*27,y=m.ty-m.dy*44-m.dx*27;
+  emit('slash',m.x,m.y,m.a,108,m.ink,.26,.74);
+  learnedAfter(.31,()=>{
+   emit('ground',x,y,4,62,'#bc99de',.30);
+   arc(x,y,m.a+.53,1.13,92,m.d,'#e6b2ff',13);
+  });
+ }}
+],
+strange:[
+ {name:'サイトラックの紅帯',icon:'∞',description:'赤い帯で照準地点の敵を縛り、動きを止めながら締め上げる。',upgrade:'拘束範囲と追撃の威力が伸びる。',range:335,cd:3.6,damage:39,action:m=>{
+  const r=Math.min(96,51+m.l*1.8),col='#ff746d';
+  for(const k of [-1,0,1])emit('thread',m.x-m.dy*k*12,m.y+m.dx*k*12,m.tx+m.dy*k*19,m.ty-m.dx*k*19,col,.49);
+  heroCrush(m.tx,m.ty,r,m.d*.55,col,{slow:.79});
+  learnedAfter(.42,()=>{heroCrush(m.tx,m.ty,r,m.d*.65,col,{slow:.56});sigil(m.tx,m.ty,r,col,.32)});
+ }},
+ {name:'エルドリッチ・シールド',icon:'⛨',description:'魔法陣で近くの弾を消し、守りの刻印が砕ける衝撃で敵を押し戻す。',upgrade:'消せる弾の数と衝撃の威力が伸びる。',range:129,cd:3.45,damage:41,action:m=>{
+  const r=Math.min(144,105+m.l*2.1),n=guard(m.x,m.y,r,Math.min(12,5+Math.floor(m.l/3)),m.ink);
+  heroCrush(m.x,m.y,r,m.d*(1+.075*n),m.ink,{push:38});
+  poseHero('spell',m.a,.29);sigil(m.x,m.y,r,m.ink,.42);
+ }},
+ {name:'スリングリング・クロス',icon:'⊙',description:'標的の左右に小さな門を開き、門の両側から術を交差させる。',upgrade:'交差する術の横幅と威力が伸びる。',range:385,cd:3.2,damage:40,action:m=>{
+  const off=104,w=Math.min(52,16+m.l*1.3);
+  for(const side of [-1,1]){
+   const x=m.tx+side*m.dy*off,y=m.ty-side*m.dx*off;
+   sigil(x,y,23,m.ink,.34);
+   learnedAfter(side===-1?.16:.29,()=>learnedLine(x,y,m.a+side*Math.PI/2,off+70,w,m.d*.79,'#ffe1a7',7));
+  }
+ }},
+ {name:'アストラル・インパクト',icon:'✧',description:'幽体の分身を先行させて敵列を通り抜け、分身が消える地点にも衝撃を残す。',upgrade:'分身の通り道と終点への威力が伸びる。',range:272,cd:3.7,damage:48,action:m=>{
+  const len=Math.min(305,241+m.l*1.4),w=Math.min(53,25+m.l*.95),ink='#cbd5ff';
+  const [x,y]=ex(m,m.a,len);
+  poseHero('spell',m.a,.32);emit('thread',m.x,m.y,x,y,ink,.59);
+  learnedLine(m.x,m.y,m.a,len,w,m.d*.63,ink,8);
+  learnedAfter(.34,()=>{heroCrush(x,y,57+w*.35,m.d*.92,ink,{slow:.27});sigil(x,y,63,ink,.34)});
+ }}
+],
+marvel:[
+ {name:'フォトン・ランス',icon:'✸',description:'前方へ高密度の光を叩き込み、一直線に並んだ敵を貫く。',upgrade:'光の横幅と威力が伸びる。',range:387,cd:2.65,damage:51,action:m=>{
+  poseHero('burst',m.a,.27);
+  learnedLine(m.x,m.y,m.a,429,Math.min(53,16+m.l*1.65),m.d,m.ink,22);
+ }},
+ {name:'コズミック・ダイブ',icon:'↘',description:'短い加速で強襲し、狙った位置に着弾の衝撃を起こす。',upgrade:'衝撃範囲と威力が伸びる。',range:196,cd:3.55,damage:56,action:m=>{
+  const r=Math.min(127,67+m.l*2.55),dist=hyp(m.tx-m.x,m.ty-m.y),step=Math.min(65,Math.max(0,dist-r*.55));
+  const x=m.x+m.dx*step,y=m.y+m.dy*step;
+  run.x=x;run.y=y;run.inv=Math.max(run.inv,.25);poseHero('burst',m.a,.38);
+  emit('line',x-m.dx*63,y-m.dy*63-36,m.tx,m.ty,m.ink,.35);
+  sigil(m.tx,m.ty,r,m.ink,.39);
+  learnedAfter(.22,()=>heroCrush(m.tx,m.ty,r,m.d,m.ink,{push:29}));
+ }},
+ {name:'フォトン・フレア',icon:'☼',description:'強い閃光を広げ、周囲の敵を押し返して一時的に目をくらませる。',upgrade:'閃光の広さと威力が伸びる。',range:143,cd:3.25,damage:40,action:m=>{
+  const r=Math.min(196,145+m.l*2.45);
+  heroCrush(m.x,m.y,r,m.d,m.ink,{push:37,slow:.38});
+  emit('ring',m.x,m.y,6,r,'#fff4cc',.43);flare(m.x,m.y,'#ffb36f',10);
+ }},
+ {name:'スターフォース・サルヴォ',icon:'⋇',description:'左右へ連射し、間を開けて正面から貫通する弾で仕留める。',upgrade:'左右の弾数と中央弾の貫通数が伸びる。',range:362,cd:3.15,damage:37,action:m=>{
+  const n=Math.min(4,1+Math.floor(m.l/3));
+  for(let j=1;j<=n;j++)for(const side of [-1,1]){
+   learnedBolt(m.x,m.y,m.a+side*j*.09,440,m.d*.47,'#ffbd75',.91,1,'photon');
+  }
+  learnedAfter(.27,()=>{poseHero('burst',m.a,.19);learnedBolt(run.x,run.y,m.a,562,m.d*1.04,m.ink,.88,Math.min(5,2+Math.floor(m.l/5)),'photon')});
+ }}
+]
+});
+}
+
+const expandedUnlocks=[4,5,6,8];
+const expandedIds=Object.create(null);
+for(const id of buildOrder){
+ const defs=expandedMoves[id]||[];
+ expandedIds[id]=defs.map((m,slot)=>{
+  const key=choices.length,at=expandedUnlocks[slot+(id==='iron'?2:0)];
+  choices.push({w:true,hero:id,i:0,at,expanded:slot,item:{name:m.name,icon:m.icon,color:roster[id].ink,description:m.description,upgrade:m.upgrade||'威力が上がり、次に発動するまでの時間が短くなる。'}});
+  return key;
+ });
+}
+function learnedAttackIds(id){
+ return [buildIds(id)[0],...(id==='iron'?ironExtraIds:[]),...(expandedIds[id]||[])];
+}
+function expandedRank(v){return Number.isSafeInteger(v)&&v>=0?v:0}
+let learnedQueue=[];
+function learnedAfter(delay,act){
+ if(learnedQueue.length<36)learnedQueue.push({at:run.t+clamp(delay,.02,5),act});
+}
+function learnedPush(e,x,y,distance){
+ if(!e||e.hp<=0)return;
+ const dx=e.x-x,dy=e.y-y,h=hyp(dx,dy);
+ if(!h)return;
+ const p=distance*(isBoss(e.k)?.24:1);
+ e.x+=dx/h*p;e.y+=dy/h*p;
+}
+function learnedLine(x,y,a,length,width,damage,color,push=0){
+ const dx=Math.cos(a),dy=Math.sin(a);
+ let hits=0;
+ for(const q of run.enemies){
+  if(q.hp<=0)continue;
+  const u=q.x-x,v=q.y-y,t=u*dx+v*dy,cross=Math.abs(u*dy-v*dx);
+  if(t< -q.r||t>length+q.r||cross>width+q.r)continue;
+  hits++;harm(q,damage,color);if(push)learnedPush(q,x,y,push);
+ }
+ return hits;
+}
+function learnedBolt(x,y,a,speed,damage,color,life=.65,pierce=1,style='bullet'){
+ shot(x,y,Math.cos(a)*speed,Math.sin(a)*speed,damage,color,life,false,pierce);
+ const q=run.shots.at(-1);
+ q.learnedShot=true;if(style)q.look=style;
+ return q;
+}
+function learnedSegmentDistance(x,y,ax,ay,bx,by){
+ const dx=bx-ax,dy=by-ay,t=clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1),0,1);
+ return (x-ax-dx*t)**2+(y-ay-dy*t)**2;
+}
+function castExpanded(dt){
+ const waiting=learnedQueue;learnedQueue=[];
+ for(const p of waiting){
+  if(run.t>=p.at)p.act();else if(learnedQueue.length<36)learnedQueue.push(p);
+ }
+ const defs=expandedMoves[run.hero];if(!defs)return;
+ for(let i=0;i<defs.length;i++){
+  const l=run.expandedRanks[i];if(!l)continue;
+  if((run.expandedCd[i]=Math.max(0,run.expandedCd[i]-dt))>0)continue;
+  const m=defs[i],e=nearest(run.x,run.y,m.range);if(!e)continue;
+  const x=run.x,y=run.y,tx=e.x,ty=e.y,a=Math.atan2(ty-y,tx-x),dx=Math.cos(a),dy=Math.sin(a),ink=heroOf(run).ink;
+  const d=m.damage*dpsLevel(l)*buildDamage();
+  if(m.action({l,x,y,e,tx,ty,a,dx,dy,d,ink})!==false)
+   run.expandedCd[i]=.52+(m.cd-.52)/(1+.075*l+.12*buildBoost('haste'));
+  else run.expandedCd[i]=.13;
+ }
+}
+
 function buildBoost(k){
  const b=heroBuilds[run.hero];return b?.[10]===k?Math.log1p(run.buildSkill)*b[11]:0;
 }
@@ -633,15 +1364,15 @@ function chooseHero(group='core'){
  mode='roster';hud.hidden=true;
  syncRelics();const extras=relicOrder.filter(id=>roster[id]);const countOpen=extras.filter(eligible).length;
  const core=group!=='extra',ids=core?firstSix:extras;
- panel('<div class="kicker hero-kicker">ENDGAME FAN EDITION</div><h2>誰で出撃する？</h2><p class="sub">通常攻撃と固有技はキャラごとに異なる。</p><nav class="roster-tabs" aria-label="キャラのグループ"><button id="roster-core" aria-pressed="'+core+'">初期6人</button><button id="roster-extra" aria-pressed="'+!core+'">追加キャラ '+countOpen+'/'+extras.length+'</button></nav><div class="roster-grid">'+ids.map(id=>rosterCard(id,!eligible(id))).join('')+'</div>'+(core?'<div class="roster-legacy">'+rosterCard('crimson',false)+'</div>':'<p class="sub">探索中に現れるゆかりの武器を拾うと解放。解放は全キャラ共通。</p>')+'<button type="button" class="roster-back" id="roster-back">タイトルへ</button><p class="fan-note">非公式ファンゲーム · Marvel / Disneyとは無関係です</p>');
+ panel('<div class="kicker hero-kicker">ENDGAME FAN EDITION</div><h2>誰で出撃する？</h2><p class="sub">全員に通常攻撃・固有技と、レベルアップで覚える専用攻撃5つ。</p><nav class="roster-tabs" aria-label="キャラのグループ"><button id="roster-core" aria-pressed="'+core+'">初期6人</button><button id="roster-extra" aria-pressed="'+!core+'">追加キャラ '+countOpen+'/'+extras.length+'</button></nav><div class="roster-grid">'+ids.map(id=>rosterCard(id,!eligible(id))).join('')+'</div>'+(core?'<div class="roster-legacy">'+rosterCard('crimson',false)+'</div>':'<p class="sub">探索中に現れるゆかりの武器を拾うと解放。解放は全キャラ共通。</p>')+'<button type="button" class="roster-back" id="roster-back">タイトルへ</button><p class="fan-note">非公式ファンゲーム · Marvel / Disneyとは無関係です</p>');
  for(const id of [...ids,...(core?['crimson']:[])])on('choose-'+id,()=>{if(eligible(id))heroDetail(id,group)});
  on('roster-core',()=>chooseHero('core'));on('roster-extra',()=>chooseHero('extra'));on('roster-back',title);
 }
 function heroDetail(id,group='core'){
  if(!eligible(id)){chooseHero(group);return}
- mode='roster';const h=roster[id],s=heroSave(id);const [attack,support]=buildIds(id).map(n=>choices[n].item);
- const extras=id==='iron'?ironMoveDefs.map(m=>'<div><small>レベルアップで習得 / 攻撃</small><b>'+m.name+'</b><span>'+m.description+'</span></div>').join(''):'';
- panel('<div class="hero-loadout" style="--signal:'+h.ink+'"><div class="kicker">'+h.en+'</div>'+rosterPortrait(id)+'<h2>'+h.name+'</h2><p class="sub">'+h.role+'</p><div class="hero-moves"><div><small>通常攻撃 / 自動</small><b>'+h.normal+'</b><span>'+h.n+'</span></div><div><small>固有技 / 画面右下・Q</small><b>'+h.power+'</b><span>'+h.p+'</span></div><div><small>レベルアップで習得 / 攻撃</small><b>'+attack.name+'</b><span>'+attack.description+'</span></div><div><small>レベルアップで習得 / 支援</small><b>'+support.name+'</b><span>'+support.description+'</span></div>'+extras+'</div><div class="actions"><button class="primary" id="hero-go" data-focus>'+(s?'つづきから <small>Lv. '+count(s.level)+' · 第'+count(s.wave)+'波</small>':'このキャラで出撃')+'</button>'+(s?'<button id="hero-reset">このキャラを最初から</button>':'')+'<button id="hero-back">キャラ選択へ</button></div></div>');
+ mode='roster';const h=roster[id],s=heroSave(id),support=choices[buildIds(id)[1]].item;
+ const attacks=learnedAttackIds(id).map(n=>{const a=choices[n],m=a.item;return '<div><small>Lv. '+a.at+' から候補に出る</small><b>'+m.name+'</b><span>'+m.description+'</span></div>'}).join('');
+ panel('<div class="hero-loadout" style="--signal:'+h.ink+'"><div class="kicker">'+h.en+'</div>'+rosterPortrait(id)+'<h2>'+h.name+'</h2><p class="sub">'+h.role+'</p><div class="hero-moves"><div><small>通常攻撃 / 自動</small><b>'+h.normal+'</b><span>'+h.n+'</span></div><div><small>固有技 / 画面右下・Q</small><b>'+h.power+'</b><span>'+h.p+'</span></div></div><div class="actions"><button class="primary" id="hero-go" data-focus>'+(s?'つづきから <small>Lv. '+count(s.level)+' · 第'+count(s.wave)+'波</small>':'このキャラで出撃')+'</button>'+(s?'<button id="hero-reset">このキャラを最初から</button>':'')+'<button id="hero-back">キャラ選択へ</button></div><details class="learned-list" open><summary>習得攻撃 <b>'+learnedAttackIds(id).length+'つ</b></summary><div class="hero-moves">'+attacks+'</div></details><details class="learned-list"><summary>専用支援</summary><div class="hero-moves"><div><b>'+support.name+'</b><span>'+support.description+'</span></div></div></details></div>');
  on('hero-go',()=>{if(eligible(id))start(s||newRun(id))});on('hero-reset',()=>confirmReset(id,group));on('hero-back',()=>chooseHero(group));
 }
 
@@ -681,6 +1412,9 @@ function goodSave(o){
 }
 function extendSave(r){
  r.hero=heroId(r.hero);
+ const n=expandedMoves[r.hero]?.length||0;
+ r.expandedRanks=Array.from({length:n},(_,i)=>expandedRank(r.expandedRanks?.[i]));
+ r.expandedCd=Array.from({length:n},(_,i)=>finite(r.expandedCd?.[i],0,12)?r.expandedCd[i]:.12+.22*i);
  if(r.hero!=='hulk'||!r.hulkLeap||![r.hulkLeap.at,r.hulkLeap.end,r.hulkLeap.dx,r.hulkLeap.dy,r.hulkLeap.r,r.hulkLeap.d,r.hulkLeap.moved].every(Number.isFinite)||r.hulkLeap.end>r.t+.5||r.hulkLeap.end<=r.hulkLeap.at||Math.abs(r.hulkLeap.dx)+Math.abs(r.hulkLeap.dy)>220||r.hulkLeap.moved<0||r.hulkLeap.moved>1)r.hulkLeap=null;
  r.ironExtra=[0,1].map(i=>Number.isSafeInteger(r.ironExtra?.[i])&&r.ironExtra[i]>=0?r.ironExtra[i]:0);
  r.ironCd=[0,1].map(i=>finite(r.ironCd?.[i],0,10)?r.ironCd[i]:0);
@@ -725,7 +1459,7 @@ function title(){mode='title';hud.hidden=true;$('hint').textContent='';$('streak
  on('start',()=>chooseHero());
 }
 function confirmReset(id,group){mode='confirm';panel('<h2>このキャラを最初から？</h2><p>'+roster[id].name+'の途中セーブだけが上書きされます。<br>他のキャラ・解放済みキャラ・最高記録は残ります。</p><div class="actions"><button class="primary" id="reset" data-focus>新しく始める</button><button id="cancel">戻る</button></div>');on('reset',()=>{if(eligible(id))start(newRun(id))});on('cancel',()=>heroDetail(id,group))}
-function start(r){run=extendSave(r);combatPose=null;streak=0;lastKill=-Infinity;fx.length=hitText.length=sporeBursts.length=0;finger=null;keys.clear();initAudio();hud.hidden=false;lastSaved=0;hideBanner();
+function start(r){run=extendSave(r);learnedQueue.length=0;combatPose=null;streak=0;lastKill=-Infinity;fx.length=hitText.length=sporeBursts.length=0;finger=null;keys.clear();initAudio();hud.hidden=false;lastSaved=0;hideBanner();
  if(run.choice.length===3){picks=run.choice.slice();showPicks()}else{resume();if(run.t<1)showBanner('第1波','夜が始まる',2.5)} save();refreshHud();
 }
 function resume(){if(!run)return;mode='play';overlay.hidden=true;$('hero-power').hidden=false;initAudio();last=performance.now()}
@@ -768,8 +1502,8 @@ function repairPendingChoices(r){
 function choosePicks(){
  const ids=buildIds(run.hero),options=[],available=allowedChoices(run);
  const take=pool=>{if(!pool.length)return;const id=pool[Math.floor(rng()*pool.length)];options.push(id);available.splice(available.indexOf(id),1)};
- const fresh=(run.hero==='iron'?[...ids,...ironExtraIds]:ids).filter(id=>available.includes(id)&&choiceLevel(run,id)===0);
- if(fresh.length)take(fresh.length>1&&run.level===3?[ids[1]]:fresh);
+ const fresh=[ids[1],...learnedAttackIds(run.hero)].filter(id=>available.includes(id)&&choiceLevel(run,id)===0);
+ if(fresh.length)take(run.level===3&&fresh.includes(ids[1])?[ids[1]]:fresh);
  else if(run.level%3===0)take(ids.filter(id=>available.includes(id)));
  while(options.length<3&&available.length)take(available);
  return options;
@@ -785,7 +1519,7 @@ function levelIfReady(){
  run.xp-=xpNeed(run.level);run.level++;run.peak=run.level;picks=choosePicks();showPicks();beeper(720,.13,.05,'triangle',1040);save();refreshHud();
 }
 function select(i){if(mode!=='level'||!picks.includes(i)||!isCharacterChoice(run,i))return;
- const a=choices[i];if(a.hero){if(a.hero!==run.hero)return;if(a.ironExtra!==undefined){const slot=a.ironExtra;if(!run.ironExtra[slot])run.ironCd[slot]=.12;run.ironExtra[slot]++}else if(a.w){run.buildAttack++;if(run.buildAttack===1)run.buildWait=.18}else run.buildSkill++}else if(a.w){run.levels[a.i]++;if(run.levels[a.i]===1)run.cd[a.i]=.18}else{run.perks[a.i]++;if(i===6){const gain=12+Math.floor(Math.pow(run.perks[1],.72)*2);run.max+=gain;run.hp=Math.min(run.max,run.hp+gain+run.max*.28)}}
+ const a=choices[i];if(a.hero){if(a.hero!==run.hero)return;if(a.expanded!==undefined){const slot=a.expanded;if(!run.expandedRanks[slot])run.expandedCd[slot]=.12;run.expandedRanks[slot]=Math.min(Number.MAX_SAFE_INTEGER,run.expandedRanks[slot]+1)}else if(a.ironExtra!==undefined){const slot=a.ironExtra;if(!run.ironExtra[slot])run.ironCd[slot]=.12;run.ironExtra[slot]++}else if(a.w){run.buildAttack++;if(run.buildAttack===1)run.buildWait=.18}else run.buildSkill++}else if(a.w){run.levels[a.i]++;if(run.levels[a.i]===1)run.cd[a.i]=.18}else{run.perks[a.i]++;if(i===6){const gain=12+Math.floor(Math.pow(run.perks[1],.72)*2);run.max+=gain;run.hp=Math.min(run.max,run.hp+gain+run.max*.28)}}
  run.choice=[];picks=[];resume();beeper(620,.09,.055,'triangle',820);save();refreshHud();levelIfReady();
 }
 function showBanner(a,b,n=2){banner.classList.toggle('boss',a.includes('巨影'));banner.classList.remove('show');banner.firstElementChild.textContent=a;banner.lastElementChild.textContent=b;bannerClock=n;banner.classList.add('show')}
@@ -1094,7 +1828,7 @@ function update(dt){
    run.hulkLeap=null;
   }
  }
- useWeapons(dt);castBuild(dt);castIronExtras(dt);
+ useWeapons(dt);castBuild(dt);castIronExtras(dt);castExpanded(dt);
  for(let i=run.shots.length-1;i>=0;i--){const q=run.shots[i];if(q.signature){if(!processSignature(q,dt)){const z=run.shots.indexOf(q);if(z!==-1)run.shots.splice(z,1)}continue}q.t-=dt;
   if(q.returnBlade&&q.t<=1.11){
    if(!q.returning){q.returning=true;q.hit=[];q.n=32;}
@@ -1102,9 +1836,9 @@ function update(dt){
    if(d<17){run.shots.splice(i,1);continue}
    q.vx=440*dx/d;q.vy=440*dy/d;
   }
-  q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.t<=0){run.shots.splice(i,1);continue}
+  const px=q.x,py=q.y;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.t<=0){run.shots.splice(i,1);continue}
   if(q.enemy){if(hyp(q.x-run.x,q.y-run.y)<13){if(run.inv<=0)playerHit(q.d,q.x,q.y);run.shots.splice(i,1)}continue}
-  for(const e of run.enemies){if(e.hp<=0||q.hit.includes(e.id)||(e.x-q.x)**2+(e.y-q.y)**2>(e.r+(q.returnBlade?10:5))**2)continue;q.hit.push(e.id);harm(e,q.d,q.color);if(--q.n<=0)break}
+  for(const e of run.enemies){if(e.hp<=0||q.hit.includes(e.id)||(q.learnedShot?learnedSegmentDistance(e.x,e.y,px,py,q.x,q.y):(e.x-q.x)**2+(e.y-q.y)**2)>(e.r+(q.returnBlade?10:5))**2)continue;q.hit.push(e.id);harm(e,q.d,q.color);if(--q.n<=0)break}
   if(q.n<=0)run.shots.splice(i,1)
  }
  if(run.hp<=0){refreshHud();gameOver();return}
@@ -1671,6 +2405,26 @@ function paint(now){
   trace([[x-r*.67,y-r*.67],[x+r*.67,y+r*.67]],'#ceff9698',1.55);
  }if(e.threadUntil>t){const u=e.r+3;trace([[x-u,y+u*.21],[x,y-u*.34],[x+u,y+u*.17]],'#ffb1d2bf',1.35);trace([[x-u*.68,y-u*.30],[x+u*.68,y+u*.36]],'#ffd5dfa0',1)}}}
  for(const q of r.shots){const x=q.x+ox,y=q.y+oy;if(!vis(x,y))continue;if(q.signature){paintSignature(q,x,y,t);continue}if(q.phaseSkin){paintPhaseShot(q,x,y,t);continue}
+  if(q.learnedShot&&['hammer','rock','orb','repulsor','rune','stinger','photon'].includes(q.look)){
+   c.save();c.translate(x,y);c.rotate(Math.atan2(q.vy,q.vx));
+   if(q.look==='hammer'){
+    c.rotate(reduced?0:t*16);trace([[-9,0],[5,0]],'#8a674e',3);
+    poly([[0,-6],[10,-5],[10,5],[0,6],[-2,3],[-2,-3]],'#c5d4e6','#303b54',1.3);
+    trace([[1,-4],[8,-3]],'#fbfcff',1.1);
+   }else if(q.look==='rock'){
+    c.rotate(reduced?0:t*8);poly([[-8,-4],[-3,-8],[6,-5],[9,2],[4,7],[-5,6]],'#977b5d','#453326',1.2);
+    trace([[-6,-3],[-2,-6],[5,-3]],'#d5b890',1.1);
+   }else if(q.look==='rune'){
+    c.rotate(reduced?0:t*7);poly([[0,-8],[6,0],[0,8],[-6,0]],'#74354e',q.color,1.5);circle(0,0,2.2,'#ffe0f1');
+   }else if(q.look==='stinger'){
+    trace([[-14,-5],[-5,-2],[4,0]],q.color,1.5);trace([[-14,5],[-5,2],[4,0]],q.color,1.5);
+    poly([[8,0],[-6,-4],[-3,0],[-6,4]],'#ffef9a',q.color,.7);
+   }else{
+    const r=q.look==='repulsor'?6:q.look==='photon'?4.4:5;
+    c.globalAlpha=.33;trace([[-25,0],[0,0]],q.color,r*1.2);c.globalAlpha=1;circle(0,0,r,q.color);circle(1,0,r*.52,'#fff2c9');
+   }
+   c.restore();continue;
+  }
   if(q.look==='bullet'||q.look==='arrow'){
    c.save();c.translate(x,y);c.rotate(Math.atan2(q.vy,q.vx));
    if(q.look==='bullet'){
@@ -1699,6 +2453,32 @@ function paint(now){
    c.save();c.translate(xx,yy);c.rotate(a);trace([[-22,0],[6,0]],q.color,2);poly([[11,0],[5,-3],[5,3]],'#fff3cf');c.restore();
   }
   if(q.kind==='slash'){const span=q.size||1,a=q.a-p*.22,r=q.b*(.55+.45*p);c.strokeStyle=q.color;c.lineWidth=3+6*(1-p);c.beginPath();c.arc(x,y,r,a-span,a+span);c.stroke();c.lineWidth=1.5;c.strokeStyle='#fff0da';c.beginPath();c.arc(x,y,r+2,a-span*.87,a+span*.86);c.stroke();}
+  if(q.kind==='rock-arc'||q.kind==='learned-pym'){
+   const ax=x+(q.a-q.x)*p,ay=y+(q.b-q.y)*p,air=Math.sin(Math.PI*p)*Math.min(62,25+hyp(q.a-q.x,q.b-q.y)*.22);
+   const r=q.kind==='rock-arc'?(q.size||15):3+(q.size||15)*p*p;
+   c.globalAlpha=.23;circle(ax,ay,r*.72,'#150d19');c.globalAlpha=1;
+   c.save();c.translate(ax,ay-air);c.rotate(reduced?0:p*7);
+   poly([[-r*.75,-r*.3],[-r*.26,-r*.73],[r*.52,-r*.54],[r*.83,.07*r],[r*.33,r*.67],[-r*.55,r*.57]],q.color,'#38334a',1.3);
+   trace([[-r*.61,-r*.25],[-r*.24,-r*.59],[r*.38,-r*.44]],'#ffeac6',1.2);
+   c.restore();
+  }
+  if(q.kind==='learned-ant'){
+   const dx=q.a-q.x,dy=q.b-q.y,ax=x+dx*p,ay=y+dy*p;
+   c.save();c.translate(ax,ay);c.rotate(Math.atan2(dy,dx));
+   for(let i=-1;i<=1;i++){
+    const k=i*2.6,sw=reduced?0:Math.sin(p*25+i)*1.8;
+    trace([[k,-.5],[k-1.6,-3],[k-3.4+sw,-4.7]],q.color,1);
+    trace([[k,.5],[k-1.6,3],[k-3.4-sw,4.7]],q.color,1);
+   }
+   circle(-3,0,2.8,q.color);circle(1,0,1.7,q.color);circle(4,0,1.9,q.color);c.restore();
+  }
+  if(q.kind==='learned-trail'){
+   const dx=q.a-q.x,dy=q.b-q.y,h=hyp(dx,dy)||1,w=(q.size||9)*(.5+p*.45),nx=-dy/h*w,ny=dx/h*w;
+   for(let j=0;j<5;j++){
+    const a=j/5,b=a+.083*(1-p*.45),offset=(j%2===0?-.9:.9)*(.5+p*.3);
+    trace([[x+dx*a+nx*offset,y+dy*a+ny*offset],[x+dx*b+nx*offset*.55,y+dy*b+ny*offset*.55]],q.color,1.6+(1-p)*1.2);
+   }
+  }
   if(q.kind==='beam'){const xx=q.a+ox,yy=q.b+oy;trace([[x,y],[xx,yy]],q.color,(q.size||5)*(1-.65*p));trace([[x,y],[xx,yy]],'#fff6e9',2.8*(1-.5*p))}
   if(q.kind==='line'){c.strokeStyle=q.color;c.lineWidth=1.3+(1-p)*2;c.beginPath();c.moveTo(x,y);const xx=q.a+ox,yy=q.b+oy;for(let i=1;i<6;i++){const u=i/6;c.lineTo(x+(xx-x)*u+Math.sin(i*1.7+p*4)*8,y+(yy-y)*u+Math.cos(i*1.3+p*3)*8)}c.lineTo(xx,yy);c.stroke()}
   c.globalAlpha=1
