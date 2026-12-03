@@ -1,0 +1,51 @@
+/* Eclipse art direction. Layout and effects are intentionally render-only. */
+:root{--sky:#10091f;--paper:#201238;--paper2:#322050;--ink:#fff2e9;--muted:#d5bdd7;--teal:#9af5e2;--gold:#ffd384;--red:#ff7892;--stroke:#81518b;--rose:#ff6a94;--violet:#bc8dff}
+#vignette{box-shadow:inset 0 0 116px #080411bb;background:linear-gradient(180deg,#08041265,transparent 24%,transparent 74%,#08041265)}
+#overlay{background:#0a0711d1;backdrop-filter:blur(3px)}
+#overlay[data-mode="title"]{background:radial-gradient(ellipse at 70% 35%,#71204f35,transparent 60%),#0f091bd9;backdrop-filter:none}
+.panel{position:relative;isolation:isolate;background:radial-gradient(ellipse at top,#442454 0,transparent 66%),linear-gradient(150deg,#281733,#120e24);border-color:#a864956d;box-shadow:0 24px 72px #000a,0 0 38px #bf4f9338;border-radius:20px}
+.kicker{color:#ff9eb6;font:800 .73rem/1.25 ui-monospace,monospace;letter-spacing:.2em}
+h2{color:#fff0d2;text-shadow:0 3px 0 #71345c}p{font-size:.94rem;color:#f1ddea}
+button{border-color:#9360a17a;background:#3c285a;color:#fff2eb}
+button.primary{background:linear-gradient(112deg,#ffe590,#ffa35e 62%,#ff7a79);border-color:#ffeab0;color:#31133a;box-shadow:0 4px 0 #9d436d,0 10px 27px #e27b5542}
+button.primary:hover{filter:brightness(1.08)}button:focus-visible{outline-color:#fff0ad}
+.hero-panel{display:grid;grid-template-columns:1fr 1.06fr;align-items:center;max-width:none;width:min(100%,1030px);min-height:min(580px,88dvh);max-height:100%;padding:0;text-align:left;overflow:auto;border:1px solid #a862895e;background:#1c102a;box-shadow:0 0 85px #bc38613e,0 25px 55px #07030ebd}
+.hero-panel:before{content:"";position:absolute;z-index:3;pointer-events:none;inset:8px;border:1px solid #f8979233;border-radius:13px}
+.hero-art{position:absolute;z-index:-1;inset:0 0 0 37%;overflow:hidden;background:#201337}
+.hero-art img{width:100%;height:100%;object-fit:cover;object-position:54% 49%;display:block}
+.hero-art:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#1c102a,transparent 40%),linear-gradient(0deg,#1c102ace,transparent 42%);pointer-events:none}
+.hero-copy{grid-column:1/-1;position:relative;z-index:1;width:59%;padding:clamp(25px,5vw,72px) 0 clamp(25px,5vw,58px) clamp(23px,5vw,62px)}
+.hero-kicker{display:flex;gap:9px;align-items:center;letter-spacing:.17em}.hero-kicker:before{content:"";width:25px;height:1px;background:#f5859b}
+.hero-copy h1{color:#ffedcd;font-family:"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP",serif;font-weight:900;font-size:clamp(45px,8vw,94px);line-height:1.07;letter-spacing:-.105em;text-shadow:0 2px 0 #d36872,0 6px 30px #ff624675;margin:.17em 0 .2em}
+.hero-copy h1 span{color:#ffe194;text-shadow:0 2px 0 #fa8b57,0 5px 29px #ff7b577d}
+.hero-copy .tagline{font-weight:750;font-size:clamp(15px,2.05vw,20px);letter-spacing:.075em;color:#fde6dc;margin:0 0 16px}
+.hero-panel .actions{display:flex;flex-wrap:wrap;gap:9px;max-width:none;margin:21px 0 18px}.hero-panel .actions button{padding:11px 19px;min-height:54px}.hero-panel .actions .primary{font-size:1.05rem}
+.hero-panel .actions small{display:block;font-size:.7rem;line-height:1.25;margin-top:2px;opacity:.85}
+.hero-badges{display:flex;flex-wrap:wrap;gap:6px;font-size:.78rem;color:#f9ccda;font-weight:800}.hero-badges span{border:1px solid #f486a856;background:#46254a93;border-radius:4px;padding:4px 7px}
+.hero-guide{color:#d9c6d9;font-size:.82rem;line-height:1.5;display:flex;flex-wrap:wrap;gap:4px 13px}.hero-guide small{font-size:inherit;color:#dab7d3}.hero-panel .sub{margin:8px 0 0}
+.hero-chapter{position:absolute;z-index:2;right:22px;bottom:21px;color:#ffc5a3;font:700 .64rem ui-monospace,monospace;letter-spacing:.14em}
+.embers{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.embers i{position:absolute;left:var(--x);bottom:var(--y);width:var(--s);height:var(--s);border-radius:50%;background:#ffc073;box-shadow:0 0 11px #ff825f;animation:drift 4.8s ease-in-out var(--d) infinite alternate}
+@keyframes drift{0%{transform:translateY(8px);opacity:.25}100%{transform:translateY(-18px) translateX(8px);opacity:.95}}
+.level-panel{border-color:#bf8af7ab;padding:clamp(15px,4vw,27px);box-shadow:0 26px 65px #0009,0 0 42px #be62e83b}
+.level-panel .kicker{color:#e2b8ff}.level-panel h2{font-weight:950}.level-panel .sub{margin-bottom:8px;font-size:.9rem}
+#pick-list{max-width:none;gap:9px;margin-top:14px}
+.pick{position:relative;grid-template-columns:49px 1fr auto;gap:10px;padding:8px 10px;min-height:67px;border-color:color-mix(in srgb,var(--accent) 45%,#312143);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 15%,#261936),#281b3f);box-shadow:inset 3px 0 0 var(--accent);border-radius:11px}
+.pick:hover,.pick:focus-visible{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 25%,#261936),#3b2853)}
+.pick .ico{width:45px;height:45px;border-color:color-mix(in srgb,var(--accent) 52%,#312143);background:radial-gradient(ellipse at center,color-mix(in srgb,var(--accent) 23%,#1b112b),#1d122e);box-shadow:0 0 16px color-mix(in srgb,var(--accent) 20%,transparent);text-shadow:0 0 10px var(--accent)}
+.pick b{font-size:1.03rem}.pick small{font-size:clamp(12px,3.2vw,13px);line-height:1.35;color:#eddef2}.badge{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,#433351);background:#160f28}
+.level-mark{color:#ffe8aa;font-weight:900;font-family:ui-monospace,monospace;margin-top:4px}
+#hud{--hud-bg:#1c122eea}.stat{background:var(--hud-bg);border-color:#895b94b0;color:#ffdaeb}button.ctrl{background:var(--hud-bg);border-color:#94649bc7}
+#clock{color:#fff1d6;text-shadow:0 2px 0 #381841,0 0 17px #ffb47182}#phase{color:#ffd88f}
+.meter{background:#24152f;border-color:#a15b7c96;height:9px}.meter span{background:linear-gradient(90deg,#cd3684,#ff8c70);box-shadow:0 0 14px #ff677e}.meter.xp{border-color:#7b649f8a}.meter.xp span{background:linear-gradient(90deg,#786dff,#9cffe6);box-shadow:0 0 10px #8df4e8}
+.hud-small{color:#edd5ea}.hud-small strong{color:#ffe6b1}
+#waves{z-index:2;inset:21% 0 auto;color:#ffdf96;text-shadow:0 3px 0 #5a2453,0 0 24px #ff785f8c}
+#waves.show b{animation:wave-in .42s cubic-bezier(.2,.7,.2,1) both}#waves b{font-size:clamp(23px,7vw,46px)}#waves small{font-size:.87rem;color:#fff1d4}
+#waves.boss{color:#ffabc9;text-shadow:0 3px 0 #581c53,0 0 30px #ff4572} 
+@keyframes wave-in{from{transform:translateY(7px) scale(.92);opacity:.05}to{transform:translateY(0) scale(1);opacity:1}}
+#streak{position:fixed;top:calc(max(9px,env(safe-area-inset-top)) + 96px);right:max(13px,env(safe-area-inset-right));color:#ffe295;border-right:3px solid #ff8b89;background:linear-gradient(90deg,#2d13412e,#321443e8);padding:5px 8px 5px 15px;font:900 .82rem/1 ui-monospace,monospace;letter-spacing:.08em;text-shadow:0 0 11px #ff976a;pointer-events:none}
+@media(max-width:700px){.hero-panel{display:block;width:min(100%,470px);min-height:0}.hero-art{position:relative;inset:auto;z-index:0;height:clamp(213px,40dvh,376px)}.hero-art img{object-position:57% 42%}.hero-art:after{background:linear-gradient(0deg,#1c102a,transparent 32%)}.hero-copy{width:100%;padding:0 clamp(18px,6vw,32px) 24px;margin-top:-23px}.hero-copy h1{font-size:clamp(45px,12.5vw,69px)}.hero-copy .tagline{margin-bottom:11px}.hero-panel .actions{margin:14px 0 12px}.hero-panel .actions .primary{flex:1;min-width:162px}.hero-panel .actions button{padding:8px 12px}.hero-chapter{right:15px;top:14px;bottom:auto}.hero-guide small{display:none}}
+@media(max-width:380px){.level-panel .pick{grid-template-columns:36px 1fr auto;gap:7px;min-height:61px}.level-panel .pick .ico{width:33px;height:37px}.pick b{font-size:.93rem}.badge{padding:3px 4px}.hero-copy .tagline{font-size:.9rem}}
+@media(max-height:510px) and (orientation:landscape){.hero-panel{display:grid;width:min(100%,820px);min-height:0}.hero-art{position:absolute;inset:0 0 0 43%;z-index:-1;height:auto}.hero-art:after{background:linear-gradient(90deg,#1c102a,transparent 40%)}.hero-copy{width:66%;padding:21px 0 19px 28px;margin:0}.hero-copy h1{font-size:clamp(38px,13dvh,74px)}.hero-copy .tagline{margin:5px 0 9px}.hero-panel .actions{margin:11px 0 9px}.hero-panel .actions button{min-height:43px}.hero-chapter{bottom:17px;top:auto}.level-panel .pick{min-height:51px}.level-panel .pick .ico{width:35px;height:35px}}
+@media(prefers-reduced-motion:reduce){.embers i,#waves.show b{animation:none!important}}
+#overlay{z-index:5}
