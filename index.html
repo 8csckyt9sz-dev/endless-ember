@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#10091f">
-<title>アッセンブル | Assemble</title>
+<title>ASSEMBLE</title>
 <style>
 :root{color-scheme:dark;--sky:#0b101c;--paper:#141e30;--paper2:#1a283a;--ink:#f2f3ec;--muted:#b0bcd1;--teal:#76ead1;--gold:#ffd484;--red:#ff8f8f;--stroke:#394a61}
 *{box-sizing:border-box}html,body{padding:0;margin:0;width:100%;height:100%;overflow:hidden;background:var(--sky);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;-webkit-tap-highlight-color:transparent}
@@ -85,7 +85,7 @@ body{overscroll-behavior:none}button{font:inherit;font-weight:800;cursor:pointer
 </style>
 <link rel="stylesheet"
  href="ember-art.css?v=3">
-<link rel="stylesheet" href="assemble-ink.css?v=1">
+<link rel="stylesheet" href="assemble-ink.css?v=2">
 </head>
 <body>
 <canvas id="screen" aria-label="アッセンブル ゲーム画面"></canvas><div id="vignette"></div>
@@ -486,7 +486,7 @@ function on(id,fn){const el=$(id);if(el)el.onclick=fn}
 function title(){mode='title';hud.hidden=true;$('hint').textContent='';$('streak').hidden=true;finger=null;keys.clear();hideBanner();
  const saved=heroSave(heroId(read(LASTHERO)))||heroSave('crimson')||Object.keys(roster).map(heroSave).find(Boolean);const can=!!saved,record=best();
  const liveRecord=record.t>0?'<span class="cinema-record">最高記録 '+timeLabel(record.t)+' · 第'+count(record.wave)+'波</span>':'';
- panel('<div class="cinema-world" aria-hidden="true"><img class="cinema-team" src="assemble-ink.svg" width="1000" height="1240" fetchpriority="high" alt=""></div><div class="cinema-grade" aria-hidden="true"></div><div class="cinema-grain" aria-hidden="true"></div><div class="cinema-headline"><span class="cinema-build"><b>01</b><span lang="en">ENDLESS<br>SURVIVAL</span></span><span class="cinema-edition">非公式ファンゲーム</span></div><div class="cinema-copy"><p class="cinema-kicker" aria-hidden="true" lang="en">ASSEMBLE</p><h1 class="cinema-title">アッセンブル</h1><p class="cinema-tag">終わらない夜に、集結せよ。</p><div class="cinema-actions">'+(can?'<button class="primary" id="continue" data-focus>つづきから<small>'+heroOf(saved).name+' · Lv. '+count(saved.level)+'</small></button>':'')+'<button id="start" '+(can?'':'class="primary" data-focus')+'>ヒーローを選ぶ</button></div><div class="cinema-footer"><span>ドラッグで移動 · 攻撃は自動</span>'+liveRecord+'</div></div>');
+ panel('<div class="cinema-world" aria-hidden="true"><img class="cinema-team" src="assemble-ink.svg" width="1000" height="1240" fetchpriority="high" alt=""></div><div class="cinema-grade" aria-hidden="true"></div><div class="cinema-grain" aria-hidden="true"></div><div class="cinema-headline"><span class="cinema-build"><b>01</b><span lang="en">ENDLESS<br>SURVIVAL</span></span><span class="cinema-edition">非公式ファンゲーム</span></div><div class="cinema-copy"><h1 class="cinema-title" lang="en">ASSEMBLE</h1><p class="cinema-tag">終わらない夜に、集結せよ。</p><div class="cinema-actions">'+(can?'<button class="primary" id="continue" data-focus>つづきから<small>'+heroOf(saved).name+' · Lv. '+count(saved.level)+'</small></button>':'')+'<button id="start" '+(can?'':'class="primary" data-focus')+'>ヒーローを選ぶ</button></div><div class="cinema-footer"><span>ドラッグで移動 · 攻撃は自動</span>'+liveRecord+'</div></div>');
  on('continue',()=>{if(can)start(saved);else title()});
  on('start',()=>chooseHero());
 }
