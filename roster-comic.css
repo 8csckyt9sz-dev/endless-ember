@@ -1,0 +1,8 @@
+.comic-roster{
+ display:block;aspect-ratio:1;
+ background: url("roster-faces.webp") var(--art-x) var(--art-y)/500% 400% no-repeat;
+ border-radius:8px;
+}
+.roster-card .comic-roster{width:57px;height:57px;flex:0 0 57px;background-color:#19182b}
+.hero-loadout>.comic-roster{width:clamp(100px,25vw,150px)}
+@media(max-width:405px){.roster-card .comic-roster{width:43px;height:43px;flex-basis:43px}}
