@@ -17,7 +17,7 @@ body{overscroll-behavior:none}button{font:inherit;font-weight:800;cursor:pointer
 .controls{justify-self:end;display:flex;gap:5px;pointer-events:auto}button.ctrl{min-width:44px;min-height:44px;background:#102030db;padding:4px;font-size:16px;font-weight:900}
 #clock{font:900 clamp(19px,4.9vw,27px)/1.05 ui-monospace,monospace;text-align:center;letter-spacing:.04em;text-shadow:0 2px #070a12}#phase{display:block;color:var(--gold);font-size:10px;margin-top:5px;font-weight:850;text-align:center;white-space:nowrap}
 .meter{position:relative;height:10px;border:1px solid #62728c99;border-radius:5px;background:#111b2adf;overflow:hidden}.meter span{height:100%;width:100%;display:block;background:linear-gradient(90deg,#b84061,#ff8b88);transform-origin:left}.meter.xp{height:7px;margin-top:-2px;border-color:#425c65}.meter.xp span{background:linear-gradient(90deg,#249d98,#93f4cc)}
-.hud-small{display:flex;justify-content:space-between;font-size:11px;color:#d5e2ed;font-weight:750;text-shadow:0 2px #070a12}.hud-small strong{color:var(--teal)}
+.hud-small{display:flex;flex-wrap:wrap;gap:3px 9px;justify-content:space-between;font-size:11px;color:#d5e2ed;font-weight:750;text-shadow:0 2px #070a12}.hud-small strong{color:var(--teal)}
 #waves{position:fixed;inset:22% 0 auto;text-align:center;pointer-events:none;color:#ffe2aa;letter-spacing:.16em;font-weight:950;text-shadow:0 3px 8px #141625;opacity:0;transition:opacity .18s}#waves.show{opacity:1}#waves b{display:block;font-size:clamp(20px,6vw,36px)}#waves small{display:block;margin-top:4px;letter-spacing:.08em}
 #hint{position:fixed;bottom:max(17px,env(safe-area-inset-bottom));left:10px;right:10px;text-align:center;pointer-events:none;color:#c6d3e8;font-size:12px;font-weight:750;text-shadow:0 2px 3px #000}
 #overlay{position:fixed;inset:0;display:grid;place-items:center;padding:max(15px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:#060b16c7;overflow:auto}
@@ -39,7 +39,7 @@ body{overscroll-behavior:none}button{font:inherit;font-weight:800;cursor:pointer
 <div hidden id="hud">
  <div id="hud-top"><div class="stats"><span class="stat" id="level">Lv. 1</span><span class="stat mobs" id="kills">撃破 0</span></div><div><div id="clock">00:00</div><span id="phase">第1波</span></div><div class="controls"><button class="ctrl" id="sound" aria-label="効果音をオン">♪</button><button class="ctrl" id="pause" aria-label="一時停止">II</button></div></div>
  <div class="meter" aria-hidden="true"><span id="hp-bar"></span></div><div class="meter xp" aria-hidden="true"><span id="xp-bar"></span></div>
- <div class="hud-small"><span id="hp-text"></span><strong id="active-weapons"></strong></div>
+ <div class="hud-small"><span id="hp-text"></span><span id="xp-text"></span><strong id="active-weapons"></strong></div>
 </div>
 <div id="waves" aria-live="polite"><b></b><small></small></div><div id="hint"></div><div id="streak" aria-hidden="true" hidden></div>
 <main id="overlay"></main>
@@ -70,7 +70,15 @@ const finite=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b;
 const seed=()=>{try{return crypto.getRandomValues(new Uint32Array(1))[0]||1}catch{return Date.now()>>>0||1}};
 function rng(){let n=run.seed;n^=n<<13;n^=n>>>17;n^=n<<5;run.seed=n>>>0||1;return run.seed/4294967296}
 const dpsLevel=n=>1+Math.pow(Math.max(0,n-1),.92)*.54;
-const xpNeed=n=>Math.ceil(7+2.45*n+Math.pow(n,1.2)*.95);
+const earlyXp=n=>7+2.45*n+Math.pow(n,1.2)*.95;
+const xpNeed=n=>{const d=Math.max(0,n-18);return Math.ceil(d?earlyXp(18)+3.05*d+.40*Math.pow(d,1.13):earlyXp(n))};
+function xpReward(kind,w,lv){
+ const legacy=[1,2,3,3,16][kind]+Math.floor(w/8);
+ const extra=Math.floor(Math.sqrt(Math.max(0,w-5)*.6))+(kind===4?Math.floor(Math.max(0,w-4)*1.0):0);
+ const total=legacy+extra;
+ const direct=w>=7||lv>=19?Math.min(total-1,Math.max(1,Math.floor(total*.35))):0;
+ return {direct,stone:total-direct,heal:legacy};
+}
 const waveFor=t=>1+Math.floor(t/24);
 const timeLabel=t=>{const sec=Math.floor(t);return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')};
 const count=n=>Math.floor(n).toLocaleString('ja-JP');
@@ -133,6 +141,7 @@ function refreshHud(){
  $('phase').textContent='第'+count(run.wave)+'波'+(run.wave%4===0?' · 巨影':'');
  $('hp-bar').style.transform='scaleX('+clamp(run.hp/run.max,0,1)+')';$('xp-bar').style.transform='scaleX('+clamp(run.xp/xpNeed(run.level),0,1)+')';
  $('hp-text').textContent='体力 '+count(Math.ceil(run.hp))+' / '+count(run.max);
+ $('xp-text').textContent='経験値 '+count(run.xp)+' / '+count(xpNeed(run.level));
  $('active-weapons').textContent=run.levels.flatMap((n,i)=>n?[weaponIcons[i]+' '+count(n)]:[]).join('  ');
  $('hint').textContent=mode==='play'&&run.t<6?'押したままドラッグで移動　／　攻撃は自動':'';
 }
@@ -149,11 +158,11 @@ function spawnEnemy(boss=false){
 function dropEnemy(e){const i=run.enemies.indexOf(e);if(i>=0)run.enemies.splice(i,1)}
 function emit(kind,x,y,a,b,color,ttl=.22,size=0){if(fx.length>=120)fx.shift();fx.push({kind,x,y,a,b,color,ttl,life:ttl,size})}
 function flare(x,y,color,n=6){if(reduced)n=Math.min(3,n);for(let i=0;i<n;i++){const a=rng()*TAU;emit('dot',x,y,Math.cos(a)*(35+rng()*80),Math.sin(a)*(35+rng()*80),color,.18+rng()*.22,1+rng()*2)}}
-function addGem(x,y,n){if(run.gems.length>=170){let nearest=null,dist=Infinity;for(const q of run.gems){const d=(q.x-x)**2+(q.y-y)**2;if(d<dist){dist=d;nearest=q}}if(nearest){nearest.n+=n;return}}run.gems.push({x,y,n})}
+function addGem(x,y,n,h){if(run.gems.length>=170){let nearest=null,dist=Infinity;for(const q of run.gems){const d=(q.x-x)**2+(q.y-y)**2;if(d<dist){dist=d;nearest=q}}if(nearest){nearest.h=(nearest.h??nearest.n)+h;nearest.n+=n;return}}run.gems.push({x,y,n,h})}
 function harm(e,damage,color){
  if(!e||e.hp<=0)return false;e.hp-=damage;e.flash=.13;
  if(e.k===4&&hitText.length<12){hitText.push({x:e.x+4,y:e.y-15,t:.46,d:Math.round(damage),color})}
- if(e.hp<=0){run.kills++;streak=run.t-lastKill<2.8?streak+1:1;lastKill=run.t;if(!reduced&&(streak%5===0||e.k===4))emit('ring',e.x,e.y,5,e.k===4?95:40,color,.42);addGem(e.x,e.y,[1,2,3,3,16][e.k]+Math.floor(run.wave/8));flare(e.x,e.y,color,e.k===4?15:4);if(e.k===4){showBanner('巨影を討伐','経験石を回収しよう',1.7);beeper(440,.20,.05,'triangle',780)}}
+ if(e.hp<=0){run.kills++;streak=run.t-lastKill<2.8?streak+1:1;lastKill=run.t;if(!reduced&&(streak%5===0||e.k===4))emit('ring',e.x,e.y,5,e.k===4?95:40,color,.42);const reward=xpReward(e.k,run.wave,run.level);run.xp+=reward.direct;addGem(e.x,e.y,reward.stone,reward.heal);flare(e.x,e.y,color,e.k===4?15:4);if(e.k===4){showBanner('巨影を討伐','経験石を回収しよう',1.7);beeper(440,.20,.05,'triangle',780)}}
  return true
 }
 function nearest(x,y,lim=Infinity,omit){
@@ -219,12 +228,12 @@ function update(dt){
  }
  if(run.hp<=0){refreshHud();gameOver();return}
  for(let i=run.enemies.length-1;i>=0;i--){const e=run.enemies[i];if(e.hp<=0||(Math.abs(e.x-run.x)>Math.max(980,W+480)||Math.abs(e.y-run.y)>Math.max(980,H+480)))run.enemies.splice(i,1)}
- const pull=57+Math.min(295,Math.log1p(run.perks[2])*56)+run.perks[2]*.16;let gathered=0;
+ const pull=57+Math.min(100,3*Math.max(0,w-4))+Math.min(295,Math.log1p(run.perks[2])*56)+run.perks[2]*.16;let gathered=0,healing=0;
  for(let i=run.gems.length-1;i>=0;i--){const q=run.gems[i],dx=run.x-q.x,dy=run.y-q.y,d=hyp(dx,dy);
-  if(d<13){run.xp+=q.n;gathered+=q.n;run.gems.splice(i,1);continue}
+  if(d<13){run.xp+=q.n;gathered+=q.n;healing+=q.h??q.n;run.gems.splice(i,1);continue}
   if(d<pull){const v=Math.min(d-1,dt*(175+(pull-d)*3.7));q.x+=dx/d*v;q.y+=dy/d*v}
  }
- if(gathered){beeper(534+Math.min(5,gathered)*35,.035,.011,'sine',690);run.healing+=gathered;if(run.healing>24){run.hp=Math.min(run.max,run.hp+run.max*.035);run.healing-=24}}
+ if(gathered){beeper(534+Math.min(5,gathered)*35,.035,.011,'sine',690);run.healing+=healing;if(run.healing>24){run.hp=Math.min(run.max,run.hp+run.max*.035);run.healing-=24}}
  for(let i=fx.length-1;i>=0;i--){const q=fx[i];q.life-=dt;if(q.kind==='dot'){q.x+=q.a*dt;q.y+=q.b*dt}if(q.life<=0)fx.splice(i,1)}
  for(let i=hitText.length-1;i>=0;i--){const q=hitText[i];q.t-=dt;q.y-=dt*26;if(q.t<=0)hitText.splice(i,1)}
  levelIfReady();if(run.t-lastSaved>=3.5)save();
