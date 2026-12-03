@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#10091f">
-<title>夜明けなき灯 | Endless Ember</title>
+<title>アッセンブル | Assemble</title>
 <style>
 :root{color-scheme:dark;--sky:#0b101c;--paper:#141e30;--paper2:#1a283a;--ink:#f2f3ec;--muted:#b0bcd1;--teal:#76ead1;--gold:#ffd484;--red:#ff8f8f;--stroke:#394a61}
 *{box-sizing:border-box}html,body{padding:0;margin:0;width:100%;height:100%;overflow:hidden;background:var(--sky);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;-webkit-tap-highlight-color:transparent}
@@ -66,11 +66,22 @@ body{overscroll-behavior:none}button{font:inherit;font-weight:800;cursor:pointer
  #overlay .hero-copy{margin-top:-14px}
 }
 
+/* Assemble: print-poster sharp typography without official logos. */
+#overlay .hero-panel{background:#0c0d1b;border-color:#bb91aa91;box-shadow:0 30px 85px #030511b0,0 0 65px #9476d641}
+#overlay .hero-panel:before{border-color:#dfb07846;border-radius:11px}
+#overlay .hero-copy .hero-kicker{color:#ffe1ad;letter-spacing:.16em}
+#overlay .hero-copy h1{font-family:system-ui,-apple-system,'Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif;font-size:clamp(44px,6.5vw,77px);font-weight:1000;letter-spacing:-.085em;color:#fff0da;line-height:1.02;text-shadow:0 2px #826184,0 7px 38px #ef9e9138;margin:.18em 0 .14em}
+#overlay .hero-copy h1 span{color:#ffcc88;text-shadow:0 2px #9c516b,0 6px 32px #f29c7f55}
+.assemble-wordmark{font:900 italic .9rem/1.1 ui-monospace,monospace;letter-spacing:.49em;color:#b9abf0;margin:0 0 15px}
+#overlay .hero-art{background:#0c0d1b}
+#overlay .hero-chapter{letter-spacing:.12em;background:#16132a8a;border:1px solid #ac88b26b;border-radius:2px;padding:5px 8px}
+@media(min-width:701px){#overlay .hero-art{inset:0 0 0 40%}#overlay .hero-art img{object-fit:contain;object-position:56% 52%}#overlay .hero-copy{width:57%}}
+@media(max-width:700px) and (orientation:portrait){#overlay .hero-art{aspect-ratio:1080/880;max-height:43dvh}#overlay .hero-copy{margin-top:-9px}#overlay .hero-copy h1{font-size:clamp(37px,12.6vw,60px)}.assemble-wordmark{letter-spacing:.35em;font-size:.73rem;margin-bottom:12px}}
 </style>
 <link rel="stylesheet" href="ember-art.css?v=3">
 </head>
 <body>
-<canvas id="screen" aria-label="夜明けなき灯 ゲーム画面"></canvas><div id="vignette"></div>
+<canvas id="screen" aria-label="アッセンブル ゲーム画面"></canvas><div id="vignette"></div>
 <div hidden id="hud">
  <div id="hud-top"><div class="stats"><span class="stat" id="level">Lv. 1</span><span class="stat mobs" id="kills">撃破 0</span></div><div><div id="clock">00:00</div><span id="phase">第1波</span></div><div class="controls"><button class="ctrl" id="sound" aria-label="効果音をオン">♪</button><button class="ctrl" id="pause" aria-label="一時停止">II</button></div></div>
  <div class="meter" aria-hidden="true"><span id="hp-bar"></span></div><div class="meter xp" aria-hidden="true"><span id="xp-bar"></span></div>
@@ -101,7 +112,7 @@ const weapons=[
 const choices=[...Array.from({length:5},(_,i)=>({w:true,i,at:1})),
  ...Array.from({length:3},(_,i)=>({w:false,i,at:1})),
  {w:true,i:5,at:5},{w:true,i:6,at:7},{w:true,i:7,at:10},{w:false,i:3,at:12}];
-const choiceLevel=(r,id)=>{const a=choices[id];return (a.w?r.levels:r.perks)[a.i]};
+const choiceLevel=(r,id)=>{const a=choices[id];return a.hero?(a.w?r.buildAttack:r.buildSkill)||0:(a.w?r.levels:r.perks)[a.i]};
 const weaponCd=[.15,.18,.4,.7,.9,.6,.55,1];
 const weaponIcons=weapons.map(w=>w.icon);
 const roster={
@@ -281,6 +292,75 @@ function phase23Special(id,lv,d){
 }
 
 Object.assign(roster,phase23);
+// Numeric unlock slots append to legacy 0–11; do not re-order this table.
+const heroBuilds={
+ crimson:['紅糸の檻','✣','bind',135,295,1.7,29,'最寄りの敵の周囲を糸で絡める。','残り火の導き','◇','pull',1.2,'経験石をより遠くから引き寄せる。',[1,5,6,7,8,11]],
+ iron:['マイクロミサイル','✦','blast',88,355,1.85,36,'狙った敵の位置に着弾し、周囲をまとめて攻撃。','アーク・リアクター','◇','charge',1.17,'固有技の待ち時間を短くする。',[2,4,5,6,9,11]],
+ cap:['シールド・スロー','⛨','return',12,220,1.53,37,'盾を投げ返し、往路と復路の両方で敵を打つ。','スーパーソルジャー血清','✶','armor',1.15,'敵から受けるダメージを減らす。',[1,3,5,6,9,11]],
+ hulk:['サンダー・クラップ','✷','pulse',113,108,1.8,42,'地面を踏みつけ、接近した敵を押し返す。','ガンマ線','✚','regen',1.17,'ダメージを受けても体力がゆっくり回復。',[3,4,6,7,10,11]],
+ thor:['ムジョルニア','ϟ','chain',155,280,1.65,32,'標的から近くの敵へ落雷が連鎖する。','雷神の力','✵','power',1.02,'習得した専用攻撃と通常武器の威力を上げる。',[2,3,4,6,7,11]],
+ widow:['ウィドウズ・バイト（電撃弾）','⊙','bind',91,245,1.43,31,'狙った場所に電撃を起こし、敵の足を鈍らせる。','レッドルームの訓練','⌁','speed',1.22,'走る速度を上げ、敵の間を抜けやすくする。',[1,2,5,7,8,10]],
+ ronin:['爆発矢（ブラスト・アロー）','➶','blast',68,440,1.6,40,'離れた標的の周囲で矢が炸裂する。','精密射撃','✦','haste',1.2,'通常武器と習得攻撃が次に撃てるまでの時間を縮める。',[4,5,7,8,9,10]],
+ war:['ショルダー・キャノン','▥','fan',5,315,1.95,24,'狭い扇状に弾をまとめて放つ。','ウォーマシン・アーマー','⛨','armor',1.33,'重装甲で被ダメージを減らす。',[3,4,6,7,10,11]],
+ falcon:['EXO-7 ファルコン','⌁','beam',23,345,1.64,43,'飛行翼の刃で正面を一直線に切り抜く。','飛行訓練','⌁','speed',1.42,'飛ぶように素早く移動できる。',[1,5,7,8,9,11]],
+ winter:['ヴィブラニウムの義手','✛','pulse',93,90,1.48,44,'近寄った敵を金属の義手で打ち払い、押し戻す。','超人血清','◇','leech',1.2,'敵を倒すたびに体力を少し取り戻す。',[1,3,5,6,9,11]],
+ wanda:['カオス・マジック','♢','vortex',125,320,1.91,34,'標的の周りの敵を中央へ引き寄せ、逃げ足を鈍らせる。','スカーレット・ウィッチの魔力','✦','power',1.29,'習得攻撃と通常武器の魔力を増幅する。',[2,3,4,7,8,10]],
+ vision:['ソーラー・ビーム','⟠','beam',17,435,1.74,47,'最寄りの敵に向けて、長く細い貫通光線を放つ。','位相変化','◉','evade',1.22,'被弾直後に攻撃をすり抜けられる時間を伸ばす。',[2,4,5,7,9,11]],
+ ant:['巨大化（ジャイアントマン）','◉','blast',80,192,1.64,44,'近くの標的の足元を大きく叩き、周囲を巻き込む。','ピム粒子','◈','charge',1.2,'固有技の再充填を早める。',[1,3,5,6,10,11]],
+ wasp:['ワスプ・スティング','✺','fan',7,245,1.52,17,'短めの扇状に多数のスティンガーを放つ。','ワスプの翼','⌁','speed',1.04,'移動速度を上げ、旋回しながら戦いやすくする。',[2,5,7,8,9,10]],
+ spider:['ウェブ・シューター','✣','bind',116,330,1.67,26,'糸玉が敵の群れに着弾し、まとまった敵を鈍らせる。','スパイダー・センス','◉','evade',1.49,'被弾直後の無敵時間が伸び、追撃を避けやすくなる。',[1,5,7,8,9,11]],
+ panther:['ヴィブラニウムの爪','❖','beam',48,143,1.33,50,'近距離の敵を幅広い爪撃で貫く。','ヴィブラニウム・スーツ','✛','fury',1.22,'体力が半分以下の時、習得攻撃と通常武器が強くなる。',[1,3,5,6,9,11]],
+ strange:['クリムゾン・バンド・オブ・サイトラック','⊙','vortex',115,390,1.96,35,'遠くの敵を狙い、魔法陣の中心へ集める。','アガモットの眼','◈','haste',1.26,'通常武器と習得攻撃の発動間隔が縮まる。',[2,3,4,7,8,10]],
+ marvel:['フォトン・ブラスト','✸','beam',37,395,1.71,54,'幅のある光の一撃で正面の敵をまとめて貫く。','バイナリー','✷','fury',1.35,'体力が半分以下の時、習得攻撃と通常武器の火力を上げる。',[2,3,4,5,6,11]]
+};
+const buildOrder=Object.keys(heroBuilds);
+const buildIds=id=>{const n=12+buildOrder.indexOf(heroId(id))*2;return[n,n+1]};
+for(const [index,id] of buildOrder.entries()){
+ const b=heroBuilds[id];
+ choices.push({w:true,i:0,at:2,hero:id,item:{name:b[0],icon:b[1],color:roster[id].ink,description:b[7],upgrade:'威力を上げ、発動までの間隔を短くする。'}},
+  {w:false,i:1,at:3,hero:id,item:{name:b[8],icon:b[9],color:'#c6f2bd',description:b[12],upgrade:'この支援効果をさらに高める。'}});
+}
+function buildBoost(k){
+ const b=heroBuilds[run.hero];return b?.[10]===k?Math.log1p(run.buildSkill)*b[11]:0;
+}
+function buildDamage(){return 1+.19*buildBoost('power')+(run.hp<=run.max*.5?.31*buildBoost('fury'):0)}
+function sustainBuild(dt){
+ const regen=buildBoost('regen');if(regen>0&&run.hp<run.max)run.hp=Math.min(run.max,run.hp+run.max*.006*regen*dt);
+}
+function castBuild(dt){
+ if(!run.buildAttack)return;
+ run.buildWait-=dt*(1+.16*buildBoost('haste'));if(run.buildWait>0)return;
+ const b=heroBuilds[run.hero],lv=run.buildAttack,col=roster[run.hero].ink;
+ const enemy=nearest(run.x,run.y,b[4]+4*Math.log1p(lv));if(!enemy){run.buildWait=.12;return;}
+
+ const type=b[2],strength=b[6]*dpsLevel(lv)*(1+.024*Math.max(0,lv-12))*buildDamage(),area=b[3]+Math.min(75,3.3*lv),x=run.x,y=run.y;
+ run.buildWait=.49+b[5]/(1+.09*lv);
+ const a=Math.atan2(enemy.y-y,enemy.x-x);
+ if(type==='pulse'){
+  heroCrush(x,y,area,strength,col,{push:27});emit('ring',x,y,10,area,col,.34);
+ }else if(type==='blast'||type==='bind'||type==='vortex'){
+  const ex=enemy.x,ey=enemy.y;
+  if(type==='vortex'){
+   for(const e of run.enemies){const dx=ex-e.x,dy=ey-e.y,dd=hyp(dx,dy);if(e.hp<=0||dd===0||dd>area*1.37)continue;const p=Math.min(dd,30+lv*.7)*(isBoss(e.k)?.19:1);e.x+=dx/dd*p;e.y+=dy/dd*p;}
+  }
+  heroCrush(ex,ey,area,strength,col,{slow:type==='bind'?.53:type==='vortex'?.31:0});
+  emit(type==='bind'?'thread':'beam',x,y,ex,ey,col,.25);emit('ring',ex,ey,8,area,col,.34);
+ }else if(type==='beam'){
+  const dx=Math.cos(a),dy=Math.sin(a),len=b[4]+35,wide=Math.min(70,b[3]+lv*.8);
+  for(const e of run.enemies){const u=e.x-x,v=e.y-y,along=u*dx+v*dy,cross=Math.abs(u*dy-v*dx);if(e.hp>0&&along>=-e.r&&along<=len&&cross<wide+e.r)harm(e,strength,col);}
+  emit('beam',x,y,x+dx*len,y+dy*len,col,.28,wide*.45);
+ }else if(type==='return'){
+  fireFan(a,1,.0,420,strength,col,{life:1.67,pierce:13});const q=run.shots.at(-1);q.returnBlade=true;q.shieldVisual=true;
+ }else if(type==='fan'){
+  fireFan(a,b[3]+Math.min(3,Math.floor(lv/8)),.13,465,strength,col,{life:.77,pierce:1+Math.min(2,Math.floor(lv/9))});
+ }else if(type==='chain'){
+  let e=enemy,px=x,py=y;const seen=new Set(),n=3+Math.min(6,Math.floor(lv/4));
+  for(let i=0;i<n&&e;i++){
+   emit('line',px,py,e.x,e.y,col,.29);harm(e,strength*(i?.78:1),col);seen.add(e.id);px=e.x;py=e.y;e=nearest(px,py,area,seen);
+  }
+ }
+}
+
 const firstSix=['iron','cap','hulk','thor','widow','ronin'];
 const relicNames={war:'ウォーマシンのアーマー',falcon:'ファルコンの翼',winter:'ウィンター・ソルジャーの義手',wanda:'カオスの宝珠',vision:'マインド・ストーン',ant:'ピム粒子',wasp:'ワスプのスティンガー',spider:'ウェブ・シューター',panther:'ヴィブラニウムの爪',strange:'スリング・リング',marvel:'フォトンの結晶'};
 const RELICS='yorubi-survivor-relics-1';
@@ -320,8 +400,8 @@ function chooseHero(group='core'){
 }
 function heroDetail(id,group='core'){
  if(!eligible(id)){chooseHero(group);return}
- mode='roster';const h=roster[id],s=heroSave(id);
- panel('<div class="hero-loadout" style="--signal:'+h.ink+'"><div class="kicker">'+h.en+'</div>'+heroPortrait(id)+'<h2>'+h.name+'</h2><p class="sub">'+h.role+'</p><div class="hero-moves"><div><small>通常攻撃 / 自動</small><b>'+h.normal+'</b><span>'+h.n+'</span></div><div><small>固有技 / 画面右下・Q</small><b>'+h.power+'</b><span>'+h.p+'</span></div></div><div class="actions"><button class="primary" id="hero-go" data-focus>'+(s?'つづきから <small>Lv. '+count(s.level)+' · 第'+count(s.wave)+'波</small>':'このキャラで出撃')+'</button>'+(s?'<button id="hero-reset">このキャラを最初から</button>':'')+'<button id="hero-back">キャラ選択へ</button></div></div>');
+ mode='roster';const h=roster[id],s=heroSave(id);const [attack,support]=buildIds(id).map(n=>choices[n].item);
+ panel('<div class="hero-loadout" style="--signal:'+h.ink+'"><div class="kicker">'+h.en+'</div>'+heroPortrait(id)+'<h2>'+h.name+'</h2><p class="sub">'+h.role+'</p><div class="hero-moves"><div><small>通常攻撃 / 自動</small><b>'+h.normal+'</b><span>'+h.n+'</span></div><div><small>固有技 / 画面右下・Q</small><b>'+h.power+'</b><span>'+h.p+'</span></div><div><small>レベルアップで習得 / 攻撃</small><b>'+attack.name+'</b><span>'+attack.description+'</span></div><div><small>レベルアップで習得 / 支援</small><b>'+support.name+'</b><span>'+support.description+'</span></div></div><div class="actions"><button class="primary" id="hero-go" data-focus>'+(s?'つづきから <small>Lv. '+count(s.level)+' · 第'+count(s.wave)+'波</small>':'このキャラで出撃')+'</button>'+(s?'<button id="hero-reset">このキャラを最初から</button>':'')+'<button id="hero-back">キャラ選択へ</button></div></div>');
  on('hero-go',()=>{if(eligible(id))start(s||newRun(id))});on('hero-reset',()=>confirmReset(id,group));on('hero-back',()=>chooseHero(group));
 }
 
@@ -353,14 +433,16 @@ const timeLabel=t=>{const sec=Math.floor(t);return String(Math.floor(sec/60)).pa
 const count=n=>Math.floor(n).toLocaleString('ja-JP');
 function resize(){W=innerWidth;H=innerHeight;D=Math.min(2,devicePixelRatio||1);canvas.width=Math.floor(W*D);canvas.height=Math.floor(H*D)}
 addEventListener('resize',resize);resize();
-function newRun(id){const hero=heroId(id),hp=roster[hero].hp||100,key=seed();return {v:1,hero,heroReady:0,heroBuff:0,relic:null,relicAfter:62+key%63,seed:key,t:0,wave:1,lastBoss:0,x:0,y:0,hp,max:hp,level:1,xp:0,kills:0,levels:[1,0,0,0,0,0,0,0],perks:[0,0,0,0],cd:weaponCd.slice(),traps:[],wardAt:0,spawn:.32,inv:0,healing:0,id:0,face:1,enemies:[],gems:[],shots:[],meteor:[],choice:[],peak:1}}
+function newRun(id){const hero=heroId(id),hp=roster[hero].hp||100,key=seed();return {v:1,hero,heroReady:0,heroBuff:0,buildAttack:0,buildSkill:0,buildWait:0,relic:null,relicAfter:62+key%63,seed:key,t:0,wave:1,lastBoss:0,x:0,y:0,hp,max:hp,level:1,xp:0,kills:0,levels:[1,0,0,0,0,0,0,0],perks:[0,0,0,0],cd:weaponCd.slice(),traps:[],wardAt:0,spawn:.32,inv:0,healing:0,id:0,face:1,enemies:[],gems:[],shots:[],meteor:[],choice:[],peak:1}}
 function goodSave(o){
  if(!o||o.v!==1||!finite(o.seed,1,0xffffffff)||!finite(o.t,0,Number.MAX_SAFE_INTEGER)||!finite(o.level,1,Number.MAX_SAFE_INTEGER)||!finite(o.hp,.000001,Number.MAX_SAFE_INTEGER)||!finite(o.max,o.hp,Number.MAX_SAFE_INTEGER)||!finite(o.xp,0,Number.MAX_SAFE_INTEGER)||!finite(o.x,-1e12,1e12)||!finite(o.y,-1e12,1e12))return false;
  if(!Array.isArray(o.levels)||![5,weapons.length].includes(o.levels.length)||!Array.isArray(o.perks)||![3,passives.length].includes(o.perks.length)||![...o.levels,...o.perks].every(n=>finite(n,0,Number.MAX_SAFE_INTEGER))||!Array.isArray(o.cd)||o.cd.length!==o.levels.length||!o.cd.every(n=>finite(n,-1,10)))return false;
- return [['enemies',240],['gems',210],['shots',100],['meteor',14]].every(([k,n])=>Array.isArray(o[k])&&o[k].length<=n&&o[k].every(e=>e&&Number.isFinite(e.x)&&Number.isFinite(e.y)))&&Array.isArray(o.choice)&&o.choice.every(i=>Number.isInteger(i)&&i>=0&&i<choices.length)&&finite(o.wave,1,Number.MAX_SAFE_INTEGER)&&finite(o.kills,0,Number.MAX_SAFE_INTEGER)&&finite(o.id,0,Number.MAX_SAFE_INTEGER);
+ return [['enemies',240],['gems',210],['shots',100],['meteor',14]].every(([k,n])=>Array.isArray(o[k])&&o[k].length<=n&&o[k].every(e=>e&&Number.isFinite(e.x)&&Number.isFinite(e.y)))&&Array.isArray(o.choice)&&o.choice.every(i=>Number.isInteger(i)&&i>=0&&i<choices.length&&(!choices[i].hero||choices[i].hero===heroId(o.hero)))&&finite(o.wave,1,Number.MAX_SAFE_INTEGER)&&finite(o.kills,0,Number.MAX_SAFE_INTEGER)&&finite(o.id,0,Number.MAX_SAFE_INTEGER);
 }
 function extendSave(r){
  r.hero=heroId(r.hero);
+ for(const k of ['buildAttack','buildSkill'])if(!Number.isSafeInteger(r[k])||r[k]<0)r[k]=0;
+ if(!finite(r.buildWait,0,10))r.buildWait=0;
  if(!finite(r.heroReady,0,Number.MAX_SAFE_INTEGER))r.heroReady=0;
  if(!finite(r.heroBuff,0,Number.MAX_SAFE_INTEGER))r.heroBuff=0;
  if(!finite(r.relicAfter,0,Number.MAX_SAFE_INTEGER))r.relicAfter=r.t+25+(r.seed%68);
@@ -386,7 +468,7 @@ function on(id,fn){const el=$(id);if(el)el.onclick=fn}
 function title(){mode='title';hud.hidden=true;$('hint').textContent='';$('streak').hidden=true;finger=null;keys.clear();hideBanner();
  const saved=heroSave(heroId(read(LASTHERO)))||heroSave('crimson')||Object.keys(roster).map(heroSave).find(Boolean);const can=!!saved,record=best();
  const ash=Array.from({length:14},(_,i)=>'<i style="--x:'+(15+(i*41)%83)+'%;--y:'+(7+(i*19)%56)+'%;--s:'+(2+i%3)+'px;--d:-'+(i*.39).toFixed(2)+'s"></i>').join('');
- panel('<div class="hero-art" aria-hidden="true"><img src="endgame-squad.webp?v=3" alt="" width="1060" height="795" fetchpriority="high"><div class="embers">'+ash+'</div></div><div class="hero-copy"><div class="kicker hero-kicker">ENDGAME FAN EDITION</div><h1>夜明けなき<span>灯</span></h1><p class="tagline">最後の夜に、集結せよ。</p><div class="hero-badges"><span>無限ウェーブ</span><span>初期6人＋追加キャラ</span><span>キャラ別の固有技</span><span>レベル上限なし</span></div><div class="actions">'+(can?'<button class="primary" id="continue" data-focus>つづきから<small>'+heroOf(saved).name+' · Lv. '+count(saved.level)+'</small></button>':'')+'<button '+(can?'':'class="primary" data-focus')+' id="start">'+(can?'キャラ選択':'キャラを選ぶ <small>ENDGAME FAN EDITION</small>')+'</button></div><div class="hero-guide"><span>ドラッグで移動 · 攻撃は自動</span><small>PC：WASD / 矢印キー</small></div>'+(record.t>0?'<p class="sub">最高記録 '+timeLabel(record.t)+' ・ 第'+count(record.wave)+'波</p>':'')+'</div><div class="hero-chapter" aria-hidden="true">ENDLESS EMBER // ASSEMBLE</div>');
+ panel('<div class="hero-art" aria-hidden="true"><img src="assemble-cover.webp?v=1" alt="" width="1060" height="864" fetchpriority="high"><div class="embers">'+ash+'</div></div><div class="hero-copy"><div class="kicker hero-kicker">ENDGAME FAN EDITION</div><h1>アッセン<span>ブル</span></h1><div class="assemble-wordmark" aria-hidden="true">ASSEMBLE</div><p class="tagline">最後の夜に、集結せよ。</p><div class="hero-badges"><span>無限ウェーブ</span><span>初期6人＋追加キャラ</span><span>キャラ別の固有技</span><span>レベル上限なし</span></div><div class="actions">'+(can?'<button class="primary" id="continue" data-focus>つづきから<small>'+heroOf(saved).name+' · Lv. '+count(saved.level)+'</small></button>':'')+'<button '+(can?'':'class="primary" data-focus')+' id="start">'+(can?'キャラ選択':'キャラを選ぶ <small>ENDGAME FAN EDITION</small>')+'</button></div><div class="hero-guide"><span>ドラッグで移動 · 攻撃は自動</span><small>PC：WASD / 矢印キー</small></div>'+(record.t>0?'<p class="sub">最高記録 '+timeLabel(record.t)+' ・ 第'+count(record.wave)+'波</p>':'')+'</div><div class="hero-chapter" aria-hidden="true">六人、集結 // 01</div>');
  on('continue',()=>{if(can)start(saved);else title()});
  on('start',()=>chooseHero());
 }
@@ -403,21 +485,18 @@ function gameOver(){mode='over';$('streak').hidden=true;finger=null;keys.clear()
  panel('<div class="kicker">夜明けを待つ</div><h2>灯りが消えた</h2><div class="record"><div><b>'+timeLabel(run.t)+'</b>生存</div><div><b>'+count(run.kills)+'</b>撃破</div><div><b>'+run.wave+'</b>到達の波</div></div><p class="sub">最高生存 '+timeLabel(b.t)+'</p><div class="actions"><button class="primary" id="retry" data-focus>もう一度</button><button id="back">タイトルへ</button></div>');on('retry',()=>start(newRun(run.hero)));on('back',title)
 }
 function choosePicks(){
- const available=choices.map((a,id)=>a.at<=run.level?id:-1).filter(id=>id>=0),options=[];
- const take=pool=>{if(pool.length){const id=pool[Math.floor(rng()*pool.length)];options.push(id);available.splice(available.indexOf(id),1)}};
- if(run.level<=3)take([1,2,3,4].filter(i=>!choiceLevel(run,i)));
- else{
-  const unlocked=available.filter(i=>i>=8&&choices[i].at===run.level&&!choiceLevel(run,i));
-  const unseen=available.filter(i=>i>=8&&!choiceLevel(run,i));
-  if(unlocked.length)take(unlocked);
-  else if(run.level%3===0)take(unseen);
- }
- while(options.length<3)take(available);
+ const ids=buildIds(run.hero),common=heroBuilds[run.hero][13],options=[];
+ const available=choices.flatMap((a,id)=>a.at<=run.level&&(a.hero?a.hero===run.hero:id===0||common.includes(id)||choiceLevel(run,id)>0)?[id]:[]);
+ const take=pool=>{if(!pool.length)return;const id=pool[Math.floor(rng()*pool.length)];options.push(id);available.splice(available.indexOf(id),1)};
+ const fresh=ids.filter(id=>available.includes(id)&&choiceLevel(run,id)===0);
+ if(fresh.length)take(fresh.length>1&&run.level===3?[ids[1]]:fresh);
+ else if(run.level%3===0)take(ids.filter(id=>available.includes(id)));
+ while(options.length<3&&available.length)take(available);
  return options;
 }
 function showPicks(){
  mode='level';$('streak').hidden=true;finger=null;keys.clear();run.choice=picks.slice();
- const options=picks.map((i,slot)=>{const a=choices[i],item=i===0?coreFor(run):(a.w?weapons:passives)[a.i],lv=choiceLevel(run,i);return '<button class="pick" style="--accent:'+item.color+'" id="pick'+slot+'"><span class="ico">'+item.icon+'</span><span><b>'+item.name+'</b><small>'+(lv?item.upgrade:item.description)+'</small></span><span class="badge">'+(!lv?(a.w?'新武器':'新スキル'):'Lv. '+(lv+1))+'</span></button>'}).join('');
+ const options=picks.map((i,slot)=>{const a=choices[i],item=a.item||(i===0?coreFor(run):(a.w?weapons:passives)[a.i]),lv=choiceLevel(run,i);return '<button class="pick" style="--accent:'+item.color+'" id="pick'+slot+'"><span class="ico">'+item.icon+'</span><span><b>'+item.name+'</b><small>'+(lv?item.upgrade:item.description)+'</small></span><span class="badge">'+(!lv?(a.hero?(a.w?'専用攻撃':'専用支援'):a.w?'新武器':'新スキル'):'Lv. '+(lv+1))+'</span></button>'}).join('');
  panel('<div class="kicker">LEVEL UP / LV. '+run.level+'</div><h2>次の力を選べ</h2><p class="sub">武器やスキルを手に入れるか、今の力を伸ばす。</p><div id="pick-list">'+options+'</div>');
  picks.forEach((i,j)=>on('pick'+j,()=>select(i)));
 }
@@ -426,7 +505,7 @@ function levelIfReady(){
  run.xp-=xpNeed(run.level);run.level++;run.peak=run.level;picks=choosePicks();showPicks();beeper(720,.13,.05,'triangle',1040);save();refreshHud();
 }
 function select(i){if(mode!=='level'||!picks.includes(i))return;
- const a=choices[i];if(a.w){run.levels[a.i]++;if(run.levels[a.i]===1)run.cd[a.i]=.18}else{run.perks[a.i]++;if(i===6){const gain=12+Math.floor(Math.pow(run.perks[1],.72)*2);run.max+=gain;run.hp=Math.min(run.max,run.hp+gain+run.max*.28)}}
+ const a=choices[i];if(a.hero){if(a.hero!==run.hero)return;if(a.w){run.buildAttack++;if(run.buildAttack===1)run.buildWait=.18}else run.buildSkill++}else if(a.w){run.levels[a.i]++;if(run.levels[a.i]===1)run.cd[a.i]=.18}else{run.perks[a.i]++;if(i===6){const gain=12+Math.floor(Math.pow(run.perks[1],.72)*2);run.max+=gain;run.hp=Math.min(run.max,run.hp+gain+run.max*.28)}}
  run.choice=[];picks=[];resume();beeper(620,.09,.055,'triangle',820);save();refreshHud();levelIfReady();
 }
 function showBanner(a,b,n=2){banner.classList.toggle('boss',a.includes('巨影'));banner.classList.remove('show');banner.firstElementChild.textContent=a;banner.lastElementChild.textContent=b;bannerClock=n;banner.classList.add('show')}
@@ -437,7 +516,7 @@ function refreshHud(){
  $('hp-bar').style.transform='scaleX('+clamp(run.hp/run.max,0,1)+')';$('xp-bar').style.transform='scaleX('+clamp(run.xp/xpNeed(run.level),0,1)+')';
  $('hp-text').textContent='体力 '+count(Math.ceil(run.hp))+' / '+count(run.max);
  $('xp-text').textContent='経験値 '+count(run.xp)+' / '+count(xpNeed(run.level));
- $('active-weapons').textContent=run.levels.flatMap((n,i)=>n?[(i===0?heroOf(run).mark:weaponIcons[i])+' '+count(n)]:[]).join('  ');
+ $('active-weapons').textContent=run.levels.flatMap((n,i)=>n?[(i===0?heroOf(run).mark:weaponIcons[i])+' '+count(n)]:[]).concat(run.buildAttack?[choices[buildIds(run.hero)[0]].item.icon+' '+count(run.buildAttack)]:[],run.buildSkill?[choices[buildIds(run.hero)[1]].item.icon+' '+count(run.buildSkill)]:[]).join('  ');
  const h=heroOf(run),power=$('hero-power'),remaining=Math.max(0,run.heroReady-run.t);
  power.hidden=mode!=='play';power.disabled=remaining>1e-6;power.style.setProperty('--power',h.ink);
  $('hero-power-name').textContent=h.power;$('hero-power-timer').textContent=remaining>0?Math.ceil(remaining)+'秒で回復':'固有技 発動 · Q';
@@ -473,6 +552,7 @@ function harm(e,damage,color){
  if(isBoss(e.k)&&hitText.length<12){hitText.push({x:e.x+4,y:e.y-15,t:.46,d:Math.round(damage),color})}
  if(e.hp<=0){run.kills++;streak=run.t-lastKill<2.8?streak+1:1;lastKill=run.t;if(!reduced&&(streak%5===0||isBoss(e.k)))emit('ring',e.x,e.y,5,isBoss(e.k)?95:40,color,.42);const reward=xpReward(e.k,run.wave,run.level);run.xp+=reward.direct;
   if(e.k===7&&hyp(run.x-e.x,run.y-e.y)<250&&sporeBursts.length<8)sporeBursts.push(e);
+  const leech=buildBoost('leech');if(leech)run.hp=Math.min(run.max,run.hp+Math.min(run.max*.022,1.25*leech));
   addGem(e.x,e.y,reward.stone,reward.heal);flare(e.x,e.y,color,isBoss(e.k)?15:4);if(isBoss(e.k)){showBanner(e.k===9?'織王を討伐':'巨影を討伐','経験石を回収しよう',1.7);beeper(440,.20,.05,'triangle',780)}}
  return true
 }
@@ -523,7 +603,7 @@ function heroPrimary(lv,d){
 function special(){
  if(mode!=='play'||!run||run.t+1e-6<run.heroReady)return false;
  const id=run.hero,h=heroOf(run),x=run.x,y=run.y,a=heroAngle(610),ink=h.ink,lv=run.levels[0],d=dpsLevel(lv)*(1+Math.max(0,lv-13)*.029),s=Math.min(55,lv*3);
- run.heroReady=run.t+Math.max(7,h.cd-Math.log1p(lv)*.65);
+ run.heroReady=run.t+Math.max(4.5,Math.max(7,h.cd-Math.log1p(lv)*.65)/(1+.25*buildBoost('charge')));
  if(Object.hasOwn(phase23,id)){phase23Special(id,lv,d)}else if(id==='iron'){
   const dx=Math.cos(a),dy=Math.sin(a),range=690;
   for(const e of run.enemies){const u=e.x-x,v=e.y-y,along=u*dx+v*dy,cross=Math.abs(u*dy-v*dx);if(e.hp>0&&along>=-e.r&&along<=range&&cross<=42+s*.3+e.r)harm(e,117*d,ink)}
@@ -548,8 +628,8 @@ function special(){
 }
 
 function useWeapons(dt){
- for(let i=0;i<run.levels.length;i++){const lv=run.levels[i];if(!lv)continue;run.cd[i]-=dt;if(run.cd[i]>0)continue;
-  const x=run.x,y=run.y,d=dpsLevel(lv),color=weapons[i].color;
+ for(let i=0;i<run.levels.length;i++){const lv=run.levels[i];if(!lv)continue;run.cd[i]-=dt*(1+.16*buildBoost('haste'));if(run.cd[i]>0)continue;
+  const x=run.x,y=run.y,d=dpsLevel(lv)*buildDamage(),color=weapons[i].color;
   if(i===0&&run.hero!=='crimson'){if(Object.hasOwn(phase23,run.hero))phase23Primary(run.hero,lv,d);else heroPrimary(lv,d);continue}
   if(i===0){const target=nearest(x,y,Math.max(W,H)*.88+45);if(!target){run.cd[i]=.09;continue}const a=Math.atan2(target.y-y,target.x-x);
    const q=Math.min(5,1+Math.floor((lv-1)/3)),bonus=1+Math.floor(Math.max(0,lv-13)/4)*.12;for(let j=0;j<q;j++){const a2=a+(j-(q-1)/2)*.13;shot(x+Math.cos(a2)*14,y+Math.sin(a2)*14,Math.cos(a2)*375,Math.sin(a2)*375,17*d*bonus,color,1.25,false,1+Math.min(2,Math.floor(lv/7)))}
@@ -637,7 +717,7 @@ function update(dt){
  const w=waveFor(run.t);if(w>run.wave){run.wave=w;const boss=w%4===0;showBanner('第'+count(w)+'波',boss?(w%8===0?'織王が糸を張りはじめた':'巨影が灯りを狙っている'):'敵の群れが近づく',2);if(boss&&run.lastBoss<w){run.lastBoss=w;spawnEnemy(true);beeper(164,.22,.05,'triangle',95)}}
  let mx=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0),my=(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0);
  if(finger){const dx=finger.x-finger.ox,dy=finger.y-finger.oy,len=hyp(dx,dy);if(len>4){const v=clamp((len-4)/43,0,1);mx+=dx/len*v;my+=dy/len*v}}
- const norm=Math.max(1,hyp(mx,my)),speed=166+Math.min(133,23*Math.log1p(run.perks[0]))+run.perks[0]*.22;
+ const norm=Math.max(1,hyp(mx,my)),speed=166+Math.min(92,38*buildBoost('speed'))+Math.min(133,23*Math.log1p(run.perks[0]))+run.perks[0]*.22;
  run.x+=mx/norm*dt*speed;run.y+=my/norm*dt*speed;if(Math.abs(mx)>.045)run.face=Math.sign(mx);
  run.spawn-=dt;let guard=0;while(run.spawn<=0&&guard++<4){spawnEnemy();if(w>=3&&rng()<Math.min(.67,(w-2)*.067))spawnEnemy();run.spawn+=.16+.72/Math.pow(w,.66)}
  // Movement and light separation; avoid O(n²) after a large horde appears.
@@ -662,7 +742,7 @@ function update(dt){
   if(d<e.r+12&&run.inv<=0)playerHit(e.dmg,e.x,e.y);
  }
  if(run.hp<=0){refreshHud();gameOver();return}
- relicTick();useWeapons(dt);springTraps();
+ relicTick();sustainBuild(dt);useWeapons(dt);castBuild(dt);springTraps();
  for(let i=run.meteor.length-1;i>=0;i--){const m=run.meteor[i];m.t-=dt;if(m.t<=0){for(const e of run.enemies)if(e.hp>0&&(e.x-m.x)**2+(e.y-m.y)**2<(m.r+e.r)**2)harm(e,m.d,m.color);emit('ring',m.x,m.y,6,m.r,m.color,.35);flare(m.x,m.y,m.color,12);beeper(124,.06,.019,'triangle',62);run.meteor.splice(i,1)}}
  for(let i=run.shots.length-1;i>=0;i--){const q=run.shots[i];q.t-=dt;
   if(q.returnBlade&&q.t<=1.11){
@@ -682,7 +762,7 @@ function update(dt){
   for(let j=0;j<4;j++){const a=offset+j*TAU/4;shot(e.x+Math.cos(a)*17,e.y+Math.sin(a)*17,Math.cos(a)*88,Math.sin(a)*88,e.dmg*.23,'#c3f68d',.72,true)}
   emit('ring',e.x,e.y,3,38,'#d4f899',.28);
  }
- const pull=57+Math.min(100,3*Math.max(0,w-4))+Math.min(295,Math.log1p(run.perks[2])*56)+run.perks[2]*.16;let gathered=0,healing=0;
+ const pull=57+Math.min(310,48*buildBoost('pull'))+Math.min(100,3*Math.max(0,w-4))+Math.min(295,Math.log1p(run.perks[2])*56)+run.perks[2]*.16;let gathered=0,healing=0;
  for(let i=run.gems.length-1;i>=0;i--){const q=run.gems[i],dx=run.x-q.x,dy=run.y-q.y,d=hyp(dx,dy);
   if(d<13){run.xp+=q.n;gathered+=q.n;healing+=q.h??q.n;run.gems.splice(i,1);continue}
   if(d<pull){const v=Math.min(d-1,dt*(175+(pull-d)*3.7));q.x+=dx/d*v;q.y+=dy/d*v}
@@ -694,12 +774,13 @@ function update(dt){
 }
 function playerHit(dmg,x,y){if(run.inv>0)return;
  if(run.hero==='cap'&&run.t<run.heroBuff)dmg*=.22;
+ dmg/=1+.27*buildBoost('armor');
  const ward=run.perks[3];
  if(ward&&run.t>=run.wardAt){
   dmg*=1-(.48+.40*ward/(ward+18));run.wardAt=run.t+6.5+13/(1+ward*.075);
   emit('ring',run.x,run.y,13,54,passives[3].color,.38);beeper(562,.11,.026,'triangle',294);
  }
- run.hp=Math.max(0,run.hp-dmg/(1+.07*Math.log1p(run.perks[1])));run.inv=.54;const a=run.x-x,b=run.y-y,d=hyp(a,b)||1;run.x+=a/d*6;run.y+=b/d*6;flare(run.x,run.y,'#ff7e99',9);beeper(104,.12,.041,'triangle',54)}
+ run.hp=Math.max(0,run.hp-dmg/(1+.07*Math.log1p(run.perks[1])));run.inv=.54+Math.min(1.8,.43*buildBoost('evade'));const a=run.x-x,b=run.y-y,d=hyp(a,b)||1;run.x+=a/d*6;run.y+=b/d*6;flare(run.x,run.y,'#ff7e99',9);beeper(104,.12,.041,'triangle',54)}
 function circle(x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
 function poly(points,fill,stroke=null,width=1){c.beginPath();c.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)c.lineTo(points[i][0],points[i][1]);c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}}
 function ellipse(x,y,a,b,col){c.fillStyle=col;c.beginPath();c.ellipse(x,y,a,b,0,0,TAU);c.fill()}
