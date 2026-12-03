@@ -83,6 +83,8 @@ body{overscroll-behavior:none}button{font:inherit;font-weight:800;cursor:pointer
 .hero-loadout h2{margin:7px 0 2px}
 @media(max-width:405px){.hero-loadout>.cinema-portrait{width:112px}}
 .learned-list{text-align:left;margin:12px 0 0;border-top:1px solid #47445b;padding-top:10px}.learned-list summary{cursor:pointer;font-weight:750;color:#f8f4ef;padding:6px 3px}.learned-list summary b{color:var(--signal);font-size:.86rem;margin-left:.35em}.learned-list .hero-moves{margin-top:5px}.learned-list .hero-moves div:last-child:nth-child(odd){grid-column:1/-1}
+.team-up{margin:12px 0;color:#f9efd8;background:#211b36;border:1px solid #907452;border-radius:10px;padding:10px 12px;text-align:left;font-size:.79rem;line-height:1.5}.team-up b,.team-up small{display:block}.team-up b{color:#ffe2a2}.team-up small{color:#ddd0ed;font-size:.73rem}.team-up p{font-size:.74rem;margin:3px 0 0}
+#link-toast{position:fixed;top:max(19%,calc(env(safe-area-inset-top) + 106px));left:50%;transform:translateX(-50%);max-width:88vw;width:max-content;border:1px solid #f9cf90;border-radius:7px;padding:5px 10px;background:#242031e8;color:#ffebb7;font-size:.76rem;font-weight:900;letter-spacing:.08em;text-shadow:0 1px 2px #000;pointer-events:none;z-index:1}
 </style>
 <link rel="stylesheet"
  href="ember-art.css?v=3">
@@ -96,13 +98,13 @@ body{overscroll-behavior:none}button{font:inherit;font-weight:800;cursor:pointer
  <div class="meter" aria-hidden="true"><span id="hp-bar"></span></div><div class="meter xp" aria-hidden="true"><span id="xp-bar"></span></div>
  <button type="button" id="hero-power" hidden><b id="hero-power-name">固有技</b><small id="hero-power-timer"></small></button><div class="hud-small"><span id="hp-text"></span><span id="xp-text"></span><strong id="active-weapons"></strong></div>
 </div>
-<div id="waves" aria-live="polite"><b></b><small></small></div><div id="hint"></div><div id="streak" aria-hidden="true" hidden></div>
+<div id="link-toast" role="status" hidden></div><div id="waves" aria-live="polite"><b></b><small></small></div><div id="hint"></div><div id="streak" aria-hidden="true" hidden></div>
 <main id="overlay"></main>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),canvas=$('screen'),c=canvas.getContext('2d',{alpha:false}),overlay=$('overlay'),hud=$('hud'),banner=$('waves');
 // Increase the player-visible version when publishing any change.
-const GAME_VERSION='v18';
+const GAME_VERSION='v19';
 const TAU=Math.PI*2,SAVE='yorubi-survivor-save-1',BEST='yorubi-survivor-best-1',AUDIO='yorubi-survivor-audio';
 // ASSEMBLE: character attacks only
 const crimsonPrimary={name:'灯火の針',icon:'✦',color:'#ffe195',description:'近い敵へ光の針を自動で飛ばす。',upgrade:'威力アップ。数段ごとに針が増え、速く撃てる。'};
@@ -357,7 +359,7 @@ function castIronExtras(dt){
   run.ironBombs.splice(k,1);
   heroCrush(b.x,b.y,b.r,b.d,'#ffc171',{push:34});
   emit('ring',b.x,b.y,1,b.r,'#f7a04d',.51,9);
-  emit('ring',b.x,b.y,5,b.r*.61,'#fff0b6',.26,7);
+  emit('ring',b.x,b.y,5,b.r*.61,'#fff0b6',.26,7);comboIron(b);
  }
  const x=run.x,y=run.y,ink='#ffbf88';
  const l=run.ironExtra[0];run.ironCd[0]=Math.max(0,run.ironCd[0]-dt);
@@ -464,7 +466,7 @@ Object.assign(expandedMoves,{
    emit('rock-arc',m.x,m.y,m.tx,m.ty,'#ada596',travel,15);
    learnedAfter(travel,()=>{
     const r=66+Math.min(33,2*m.l);
-    heroCrush(m.tx,m.ty,r,m.d,'#d1bb99',{push:23});
+    heroCrush(m.tx,m.ty,r,m.d,'#d1bb99',{push:23});comboHulkRock(m.tx,m.ty,m.d);
     emit('ring',m.tx,m.ty,9,r,'#bda485',.37);flare(m.tx,m.ty,'#bba285',9);
    });
   }},
@@ -630,6 +632,7 @@ Object.assign(expandedMoves,{
  ],
  ant:[
  {name:'アント・スウォーム',icon:'⁙',description:'仲間のアリが四方から一体を囲み、集中攻撃。狙われた敵は追撃を受ける。',upgrade:'包囲の攻撃力が上がる。',range:260,cd:3.1,damage:44,action:({l,x,y,e,tx,ty,d,ink})=>{
+  if(comboAnt(x,y,l,d,ink))return;
   const rad=44+Math.min(46,l*3.3);
   for(let i=0;i<4;i++)learnedAfter(i*.14,()=>{
    const live=run.enemies.includes(e)&&e.hp>0,v=live?e:nearest(tx,ty,rad);
@@ -1054,6 +1057,84 @@ marvel:[
 });
 }
 
+const comboList={
+ ant:{name:'ピム・スウォーム',recipe:'ピム粒子ディスク ＋ アント・スウォーム',effect:'縮んだ敵をアリが優先して包囲。群れが近くの縮んだ敵へ次々に渡る。'},
+ iron:{name:'スマート・バラージ',recipe:'マイクロミサイル・バラージ ＋ スマートボム',effect:'スマートボムの爆心から、周囲の生き残った敵へ最大3発の追尾ミサイルが飛ぶ。'},
+ hulk:{name:'ロック・ブレイカー',recipe:'インクレディブル・リープ ＋ 岩石投げ',effect:'投げた岩がしばらく残る。近くにリープで着地すると、岩が砕けて破片が周囲の敵を襲う。'}
+};
+function comboReady(r,id){
+ return !!(r&&r.hero===id&&r.buildAttack>0&&(id==='iron'?r.ironExtra?.[1]>0:r.expandedRanks?.[0]>0));
+}
+let comboUntil=0,hulkRocks=[];
+function comboShow(id){
+ const el=$('link-toast');
+ el.textContent='連携進化：'+comboList[id].name;
+ el.hidden=false;comboUntil=run.t+1.18;
+}
+function comboTick(){
+ if(comboUntil&&run.t>=comboUntil){$('link-toast').hidden=true;comboUntil=0}
+ while(hulkRocks.length&&hulkRocks[0].until<=run.t)hulkRocks.shift();
+}
+function comboIron(b){
+ if(!comboReady(run,'iron'))return;
+ const targets=run.enemies.filter(e=>e.hp>0&&hyp(e.x-b.x,e.y-b.y)<225).sort((a,z)=>hyp(a.x-b.x,a.y-b.y)-hyp(z.x-b.x,z.y-b.y)).slice(0,3);
+ if(!targets.length)return;
+ const d=b.d*.24+(11*dpsLevel(run.buildAttack)*buildDamage());
+ for(const e of targets){
+  const a=Math.atan2(e.y-b.y,e.x-b.x);
+  shot(b.x,b.y,Math.cos(a)*320,Math.sin(a)*320,d,'#ffd094',1.22);
+  Object.assign(run.shots.at(-1),{signature:'missile',target:e.id,speed:320,age:0,lv:run.buildAttack,extra:27});
+ }
+ comboShow('iron');emit('ring',b.x,b.y,6,b.r*.9,'#fbd7a5',.49);
+}
+function comboAnt(x,y,l,d,ink){
+ if(!comboReady(run,'ant'))return false;
+ const pick=(px,py,limit,seen)=>{let best=null,range=limit;for(const q of run.enemies){
+  if(q.hp<=0||q.pymUntil<=run.t||!Number.isFinite(q.pymUntil)||isBoss(q.k)||seen.has(q.id))continue;
+  const dist=hyp(q.x-px,q.y-py);if(dist<range){range=dist;best=q}
+ }return best};
+ const seen=new Set(),first=pick(x,y,260,seen);
+ if(!first)return false;
+ comboShow('ant');
+ const burst=(q,n)=>{
+  seen.add(q.id);
+  const x=q.x,y=q.y;
+  for(let j=0;j<4;j++){
+   const a=n*.81+j*TAU/4;
+   emit('learned-ant',x+Math.cos(a)*28,y+Math.sin(a)*28,x,y,'#ffd6c0',.22);
+  }
+  emit('ring',x,y,5,24,'#fac488',.31);
+  learnedAfter(.17,()=>{
+   if(q.hp>0&&run.enemies.includes(q)&&q.pymUntil>run.t)harm(q,d*[1.36,.9,.73,.56,.46][n],ink);
+   if(n>=Math.min(4,2+Math.floor(l/4)))return;
+   const next=pick(q.x,q.y,132,seen);
+   if(next){emit('learned-ant',q.x,q.y,next.x,next.y,'#ffd6c0',.24);learnedAfter(.22,()=>burst(next,n+1))}
+  });
+ };
+ burst(first,0);return true;
+}
+function comboHulkRock(x,y,d){
+ if(!comboReady(run,'hulk'))return;
+ if(hulkRocks.length>=3)hulkRocks.shift();
+ hulkRocks.push({x,y,d,until:run.t+7});
+}
+function comboHulkLand(x,y,d){
+ if(!comboReady(run,'hulk'))return;
+ let hit=-1,best=140;
+ for(let i=0;i<hulkRocks.length;i++){
+  const q=hulkRocks[i],near=hyp(x-q.x,y-q.y);if(q.until>run.t&&near<best){best=near;hit=i}
+ }
+ if(hit<0)return;
+ const q=hulkRocks.splice(hit,1)[0],damage=(q.d*.44+d*.38),reach=112;
+ comboShow('hulk');emit('ground',q.x,q.y,10,reach,'#dcc49a',.47);
+ const targets=run.enemies.filter(e=>e.hp>0&&hyp(e.x-q.x,e.y-q.y)<reach+e.r).sort((a,b)=>hyp(a.x-q.x,a.y-q.y)-hyp(b.x-q.x,b.y-q.y)).slice(0,6);
+ for(const [i,e] of targets.entries()){
+  emit('rock-arc',q.x,q.y,e.x,e.y,'#c8a87b',.24+i*.025,6);
+  learnedAfter(.22+i*.025,()=>{if(!run.enemies.includes(e)||e.hp<=0||hyp(e.x-q.x,e.y-q.y)>reach+40+e.r)return;
+   harm(e,damage,'#e8c390');learnedPush(e,q.x,q.y,18);flare(e.x,e.y,'#d9c7a2',3)
+  });
+ }
+}
 const expandedUnlocks=[4,5,6,8];
 const expandedIds=Object.create(null);
 for(const id of buildOrder){
@@ -1397,8 +1478,9 @@ function chooseHero(group='core'){
 function heroDetail(id,group='core'){
  if(!eligible(id)){chooseHero(group);return}
  mode='roster';const h=roster[id],s=heroSave(id),support=choices[buildIds(id)[1]].item;
+ const team=comboList[id],teamHtml=team?'<section class="team-up"><b>連携進化：'+team.name+'</b><small>'+team.recipe+(comboReady(s,id)?' · 習得済み':' · 2つ覚えると自動で使える')+'</small><p>'+team.effect+'</p></section>':'';
  const attacks=learnedAttackIds(id).map(n=>{const a=choices[n],m=a.item;return '<div><small>Lv. '+a.at+' から候補に出る</small><b>'+m.name+'</b><span>'+m.description+'</span></div>'}).join('');
- panel('<div class="hero-loadout" style="--signal:'+h.ink+'"><div class="kicker">'+h.en+'</div>'+rosterPortrait(id)+'<h2>'+h.name+'</h2><p class="sub">'+h.role+'</p><div class="hero-moves"><div><small>通常攻撃 / 自動</small><b>'+h.normal+'</b><span>'+h.n+'</span></div><div><small>固有技 / 画面右下・Q</small><b>'+h.power+'</b><span>'+h.p+'</span></div></div><div class="actions"><button class="primary" id="hero-go" data-focus>'+(s?'つづきから <small>Lv. '+count(s.level)+' · 第'+count(s.wave)+'波</small>':'このキャラで出撃')+'</button>'+(s?'<button id="hero-reset">このキャラを最初から</button>':'')+'<button id="hero-back">キャラ選択へ</button></div><details class="learned-list" open><summary>習得攻撃 <b>'+learnedAttackIds(id).length+'つ</b></summary><div class="hero-moves">'+attacks+'</div></details><details class="learned-list"><summary>専用支援</summary><div class="hero-moves"><div><b>'+support.name+'</b><span>'+support.description+'</span></div></div></details></div>');
+ panel('<div class="hero-loadout" style="--signal:'+h.ink+'"><div class="kicker">'+h.en+'</div>'+rosterPortrait(id)+'<h2>'+h.name+'</h2><p class="sub">'+h.role+'</p><div class="hero-moves"><div><small>通常攻撃 / 自動</small><b>'+h.normal+'</b><span>'+h.n+'</span></div><div><small>固有技 / 画面右下・Q</small><b>'+h.power+'</b><span>'+h.p+'</span></div></div><div class="actions"><button class="primary" id="hero-go" data-focus>'+(s?'つづきから <small>Lv. '+count(s.level)+' · 第'+count(s.wave)+'波</small>':'このキャラで出撃')+'</button>'+(s?'<button id="hero-reset">このキャラを最初から</button>':'')+'<button id="hero-back">キャラ選択へ</button></div>'+teamHtml+'<details class="learned-list" open><summary>習得攻撃 <b>'+learnedAttackIds(id).length+'つ</b></summary><div class="hero-moves">'+attacks+'</div></details><details class="learned-list"><summary>専用支援</summary><div class="hero-moves"><div><b>'+support.name+'</b><span>'+support.description+'</span></div></div></details></div>');
  on('hero-go',()=>{if(eligible(id))start(s||newRun(id))});on('hero-reset',()=>confirmReset(id,group));on('hero-back',()=>chooseHero(group));
 }
 
@@ -1473,7 +1555,7 @@ function initAudio(){if(!soundOn)return;try{if(!audio)audio=new (window.AudioCon
 function soundButton(){const el=$('sound');el.textContent=soundOn?'♪':'♩';el.title=soundOn?'効果音オン':'効果音オフ';el.setAttribute('aria-label',soundOn?'効果音をオフ':'効果音をオン');el.setAttribute('aria-pressed',String(soundOn))}
 function toggleSound(){soundOn=!soundOn;write(AUDIO,soundOn);soundButton();initAudio();beeper(570)}
 soundButton();$('sound').onclick=toggleSound;$('pause').onclick=()=>pause();$('hero-power').onclick=special;
-function panel(inner){$('hero-power').hidden=true;overlay.dataset.mode=mode;const layout=mode==='title'?' cinema-panel':mode==='level'?' level-panel':'';overlay.innerHTML='<section class="panel'+layout+'" role="dialog" aria-modal="true">'+inner+'</section>';overlay.hidden=false;const focus=overlay.querySelector('[data-focus]');if(focus&&!matchMedia('(pointer:coarse)').matches)focus.focus({preventScroll:true})}
+function panel(inner){$('hero-power').hidden=true;$('link-toast').hidden=true;overlay.dataset.mode=mode;const layout=mode==='title'?' cinema-panel':mode==='level'?' level-panel':'';overlay.innerHTML='<section class="panel'+layout+'" role="dialog" aria-modal="true">'+inner+'</section>';overlay.hidden=false;const focus=overlay.querySelector('[data-focus]');if(focus&&!matchMedia('(pointer:coarse)').matches)focus.focus({preventScroll:true})}
 function on(id,fn){const el=$(id);if(el)el.onclick=fn}
 function title(){mode='title';hud.hidden=true;$('hint').textContent='';$('streak').hidden=true;finger=null;keys.clear();hideBanner();
  const saved=heroSave(heroId(read(LASTHERO)))||heroSave('crimson')||Object.keys(roster).map(heroSave).find(Boolean);const can=!!saved,record=best();
@@ -1483,10 +1565,10 @@ function title(){mode='title';hud.hidden=true;$('hint').textContent='';$('streak
  on('start',()=>chooseHero());
 }
 function confirmReset(id,group){mode='confirm';panel('<h2>このキャラを最初から？</h2><p>'+roster[id].name+'の途中セーブだけが上書きされます。<br>他のキャラ・解放済みキャラ・最高記録は残ります。</p><div class="actions"><button class="primary" id="reset" data-focus>新しく始める</button><button id="cancel">戻る</button></div>');on('reset',()=>{if(eligible(id))start(newRun(id))});on('cancel',()=>heroDetail(id,group))}
-function start(r){run=extendSave(r);learnedQueue.length=0;attackMotion=null;combatPose=null;streak=0;lastKill=-Infinity;fx.length=hitText.length=sporeBursts.length=0;finger=null;keys.clear();initAudio();hud.hidden=false;lastSaved=0;hideBanner();
+function start(r){run=extendSave(r);learnedQueue.length=0;hulkRocks.length=0;comboUntil=0;$('link-toast').hidden=true;attackMotion=null;combatPose=null;streak=0;lastKill=-Infinity;fx.length=hitText.length=sporeBursts.length=0;finger=null;keys.clear();initAudio();hud.hidden=false;lastSaved=0;hideBanner();
  if(run.choice.length===3){picks=run.choice.slice();showPicks()}else{resume();if(run.t<1)showBanner('第1波','夜が始まる',2.5)} save();refreshHud();
 }
-function resume(){if(!run)return;mode='play';overlay.hidden=true;$('hero-power').hidden=false;initAudio();last=performance.now()}
+function resume(){if(!run)return;mode='play';overlay.hidden=true;$('link-toast').hidden=!comboUntil;$('hero-power').hidden=false;initAudio();last=performance.now()}
 function pause(){if(mode!=='play')return;mode='pause';$('streak').hidden=true;keys.clear();finger=null;save();
  panel('<div class="kicker">一時停止</div><h2>灯りを休める</h2><p>第'+run.wave+'波 ・ '+timeLabel(run.t)+'</p><div class="actions"><button class="primary" id="resume" data-focus>プレイに戻る</button><button id="back">タイトルへ '+(saveBroken?'':'<small>（セーブ済み）</small>')+'</button></div>'+(saveBroken?'<p class="sub">このブラウザでは途中データを保存できません。</p>':''));
  on('resume',resume);on('back',()=>{save();title()});
@@ -1814,7 +1896,7 @@ function telegraphEnemy(e,dx,dy,d,dt){
 }
 function update(dt){
  if(mode!=='play'||!run)return;
- run.t+=dt;run.inv=Math.max(0,run.inv-dt);if(bannerClock>0&&(bannerClock-=dt)<=0)hideBanner();
+ run.t+=dt;comboTick();run.inv=Math.max(0,run.inv-dt);if(bannerClock>0&&(bannerClock-=dt)<=0)hideBanner();
  const w=waveFor(run.t);if(w>run.wave){run.wave=w;const boss=w%4===0;showBanner('第'+count(w)+'波',boss?(w%8===0?'織王が糸を張りはじめた':'巨影が灯りを狙っている'):'敵の群れが近づく',2);if(boss&&run.lastBoss<w){run.lastBoss=w;spawnEnemy(true);beeper(164,.22,.05,'triangle',95)}}
  let mx=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0),my=(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0);
  if(finger){const dx=finger.x-finger.ox,dy=finger.y-finger.oy,len=hyp(dx,dy);if(len>4){const v=clamp((len-4)/43,0,1);mx+=dx/len*v;my+=dy/len*v}}
@@ -1851,7 +1933,7 @@ function update(dt){
   run.x+=q.dx*(next-q.moved);run.y+=q.dy*(next-q.moved);q.moved=next;
   if(p>=1){
    heroCrush(run.x,run.y,q.r,q.d,'#b9e88f',{push:66});emit('ground',run.x,run.y,12,q.r,'#ddc294',.48);
-   run.hulkLeap=null;
+   comboHulkLand(run.x,run.y,q.d);run.hulkLeap=null;
   }
  }
  useWeapons(dt);castBuild(dt);castIronExtras(dt);castExpanded(dt);
@@ -2424,6 +2506,13 @@ function paint(now){
    poly([[x,y-13],[x+9,y],[x,y+13],[x-9,y]],'#3c2941',hue,2);circle(x,y,4,'#fff0bd');
    if(hyp(r.x-q.x,r.y-q.y)<145){c.save();c.font='bold 11px sans-serif';c.textAlign='center';c.fillStyle='#fff1c3';c.fillText(relicNames[q.id],x,y-19);c.restore()}
   }
+ }
+ if(r.hero==='hulk')for(const q of hulkRocks){
+  if(q.until<=t)continue;
+  const x=q.x+ox,y=q.y+oy;if(!vis(x,y,24))continue;
+  circle(x,y+4,13,'#302719a8');
+  poly([[x-13,y+3],[x-10,y-6],[x-3,y-13],[x+9,y-10],[x+14,y+1],[x+8,y+7],[x-8,y+7]],'#a08463','#3d2f25',1.5);
+  trace([[x-8,y-4],[x-3,y-9],[x+5,y-7],[x+1,y-1],[x+9,y+3]],'#f4d7a9',1.5);
  }
  for(const q of r.gems){const x=q.x+ox,y=q.y+oy;if(vis(x,y))gem(x,y,q)}
  for(const e of r.enemies){const x=e.x+ox,y=e.y+oy;if(vis(x,y)){enemyTell(e,x,y);mob(e,x,y,t);if(e.coreLockUntil>t){
