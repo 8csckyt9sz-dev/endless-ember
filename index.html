@@ -52,15 +52,25 @@ const weapons=[
  {name:'巡る月刃',icon:'☾',color:'#bcb3ff',description:'身の回りを回る月の刃で敵を斬る。',upgrade:'刃の威力と間合いが伸びる。'},
  {name:'星電の鎖',icon:'ϟ',color:'#83ebff',description:'近くの敵から敵へ飛び移る雷。',upgrade:'雷がより多くの敵に伝わり、威力も上昇。'},
  {name:'暁の波紋',icon:'◉',color:'#fcac9b',description:'周期的に、自分を中心に衝撃波を放つ。',upgrade:'波紋が広がり、敵に与えるダメージが増える。'},
- {name:'遠火の流星',icon:'✹',color:'#f6b58d',description:'敵の密集地に火の塊が降り注ぐ。',upgrade:'爆発範囲と威力がアップ。'}
+ {name:'遠火の流星',icon:'✹',color:'#f6b58d',description:'敵の密集地に火の塊が降り注ぐ。',upgrade:'爆発範囲と威力がアップ。'},
+ {name:'紅糸の縛り',icon:'✣',color:'#ff9ebd',description:'離れた敵を糸で縛って足を遅くする。巨影にも効く。',upgrade:'縛る敵が増え、足止めが強く長くなる。'},
+ {name:'宵返しの刃',icon:'⤺',color:'#8aeadd',description:'敵を貫く刃。戻り道でももう一度斬る。',upgrade:'往復の威力が上がり、投げ直しが速くなる。'},
+ {name:'残灯の罠',icon:'✥',color:'#ffbe73',description:'足元に罠を残す。踏んだ敵が周囲を巻き込む。',upgrade:'爆発の範囲と威力が上がる。'}
 ],passives=[
  {name:'旅灯の脚',icon:'➤',color:'#abf5d5',description:'移動速度が上がる。',upgrade:'速さがさらに上がる。'},
  {name:'守りの札',icon:'⬢',color:'#ffaab2',description:'最大体力が上がり、体力を回復。',upgrade:'最大体力をさらに強化し、その場で回復。'},
- {name:'集いの鈴',icon:'♢',color:'#9bf5bf',description:'経験石を遠くから引き寄せる。',upgrade:'経験石を集められる範囲が広がる。'}
+ {name:'集いの鈴',icon:'♢',color:'#9bf5bf',description:'経験石を遠くから引き寄せる。',upgrade:'経験石を集められる範囲が広がる。'},
+ {name:'繭守り',icon:'⬡',color:'#d7b7ff',description:'繭をまとう。最初の一撃を軽減し、時間で復活する。',upgrade:'受けるダメージをさらに減らし、繭の復活を早める。'}
 ];
+// Keep the numeric IDs of all cards shown in pre-expansion saves (0–7).
+const choices=[...Array.from({length:5},(_,i)=>({w:true,i,at:1})),
+ ...Array.from({length:3},(_,i)=>({w:false,i,at:1})),
+ {w:true,i:5,at:5},{w:true,i:6,at:7},{w:true,i:7,at:10},{w:false,i:3,at:12}];
+const choiceLevel=(r,id)=>{const a=choices[id];return (a.w?r.levels:r.perks)[a.i]};
+const weaponCd=[.15,.18,.4,.7,.9,.6,.55,1];
 const weaponIcons=weapons.map(w=>w.icon);
 let W=1,H=1,D=1,mode='title',run=null,picks=[],keys=new Set(),finger=null,last=performance.now(),bannerClock=0,lastSaved=0,soundOn=false,audio=null,saveBroken=false,streak=0,lastKill=-Infinity;
-const fx=[],hitText=[],reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,menuTime=performance.now();
+const fx=[],hitText=[],sporeBursts=[],reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,menuTime=performance.now();
 const read=(k,fb=null)=>{try{return JSON.parse(localStorage.getItem(k)??'null')??fb}catch{return fb}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const remove=k=>{try{localStorage.removeItem(k)}catch{}};
@@ -70,11 +80,13 @@ const finite=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b;
 const seed=()=>{try{return crypto.getRandomValues(new Uint32Array(1))[0]||1}catch{return Date.now()>>>0||1}};
 function rng(){let n=run.seed;n^=n<<13;n^=n>>>17;n^=n<<5;run.seed=n>>>0||1;return run.seed/4294967296}
 const dpsLevel=n=>1+Math.pow(Math.max(0,n-1),.92)*.54;
+const enemyBaseXp=[1,2,3,3,16,3,4,3,4,20];
+const isBoss=k=>k===4||k===9;
 const earlyXp=n=>7+2.45*n+Math.pow(n,1.2)*.95;
 const xpNeed=n=>{const d=Math.max(0,n-18);return Math.ceil(d?earlyXp(18)+3.05*d+.40*Math.pow(d,1.13):earlyXp(n))};
 function xpReward(kind,w,lv){
- const legacy=[1,2,3,3,16][kind]+Math.floor(w/8);
- const extra=Math.floor(Math.sqrt(Math.max(0,w-5)*.6))+(kind===4?Math.floor(Math.max(0,w-4)*1.0):0);
+ const legacy=enemyBaseXp[kind]+Math.floor(w/8);
+ const extra=Math.floor(Math.sqrt(Math.max(0,w-5)*.6))+(isBoss(kind)?Math.floor(Math.max(0,w-4)*1.0):0);
  const total=legacy+extra;
  const direct=w>=7||lv>=19?Math.min(total-1,Math.max(1,Math.floor(total*.35))):0;
  return {direct,stone:total-direct,heal:legacy};
@@ -84,11 +96,19 @@ const timeLabel=t=>{const sec=Math.floor(t);return String(Math.floor(sec/60)).pa
 const count=n=>Math.floor(n).toLocaleString('ja-JP');
 function resize(){W=innerWidth;H=innerHeight;D=Math.min(2,devicePixelRatio||1);canvas.width=Math.floor(W*D);canvas.height=Math.floor(H*D)}
 addEventListener('resize',resize);resize();
-function newRun(){return {v:1,seed:seed(),t:0,wave:1,lastBoss:0,x:0,y:0,hp:100,max:100,level:1,xp:0,kills:0,levels:[1,0,0,0,0],perks:[0,0,0],cd:[.15,.18,.4,.7,.9],spawn:.32,inv:0,healing:0,id:0,face:1,enemies:[],gems:[],shots:[],meteor:[],choice:[],peak:1}}
+function newRun(){return {v:1,seed:seed(),t:0,wave:1,lastBoss:0,x:0,y:0,hp:100,max:100,level:1,xp:0,kills:0,levels:[1,0,0,0,0,0,0,0],perks:[0,0,0,0],cd:weaponCd.slice(),traps:[],wardAt:0,spawn:.32,inv:0,healing:0,id:0,face:1,enemies:[],gems:[],shots:[],meteor:[],choice:[],peak:1}}
 function goodSave(o){
  if(!o||o.v!==1||!finite(o.seed,1,0xffffffff)||!finite(o.t,0,Number.MAX_SAFE_INTEGER)||!finite(o.level,1,Number.MAX_SAFE_INTEGER)||!finite(o.hp,.000001,Number.MAX_SAFE_INTEGER)||!finite(o.max,o.hp,Number.MAX_SAFE_INTEGER)||!finite(o.xp,0,Number.MAX_SAFE_INTEGER)||!finite(o.x,-1e12,1e12)||!finite(o.y,-1e12,1e12))return false;
- if(!Array.isArray(o.levels)||o.levels.length!==5||!Array.isArray(o.perks)||o.perks.length!==3||![...o.levels,...o.perks].every(n=>finite(n,0,Number.MAX_SAFE_INTEGER))||!Array.isArray(o.cd)||o.cd.length!==5||!o.cd.every(n=>finite(n,-1,10)))return false;
- return [['enemies',240],['gems',210],['shots',100],['meteor',14]].every(([k,n])=>Array.isArray(o[k])&&o[k].length<=n&&o[k].every(e=>e&&Number.isFinite(e.x)&&Number.isFinite(e.y)))&&Array.isArray(o.choice)&&o.choice.every(i=>Number.isInteger(i)&&i>=0&&i<8)&&finite(o.wave,1,Number.MAX_SAFE_INTEGER)&&finite(o.kills,0,Number.MAX_SAFE_INTEGER)&&finite(o.id,0,Number.MAX_SAFE_INTEGER);
+ if(!Array.isArray(o.levels)||![5,weapons.length].includes(o.levels.length)||!Array.isArray(o.perks)||![3,passives.length].includes(o.perks.length)||![...o.levels,...o.perks].every(n=>finite(n,0,Number.MAX_SAFE_INTEGER))||!Array.isArray(o.cd)||o.cd.length!==o.levels.length||!o.cd.every(n=>finite(n,-1,10)))return false;
+ return [['enemies',240],['gems',210],['shots',100],['meteor',14]].every(([k,n])=>Array.isArray(o[k])&&o[k].length<=n&&o[k].every(e=>e&&Number.isFinite(e.x)&&Number.isFinite(e.y)))&&Array.isArray(o.choice)&&o.choice.every(i=>Number.isInteger(i)&&i>=0&&i<choices.length)&&finite(o.wave,1,Number.MAX_SAFE_INTEGER)&&finite(o.kills,0,Number.MAX_SAFE_INTEGER)&&finite(o.id,0,Number.MAX_SAFE_INTEGER);
+}
+function extendSave(r){
+ while(r.levels.length<weapons.length)r.levels.push(0);
+ while(r.cd.length<weapons.length)r.cd.push(weaponCd[r.cd.length]);
+ while(r.perks.length<passives.length)r.perks.push(0);
+ if(!Array.isArray(r.traps)||r.traps.length>6||r.traps.some(p=>!p||![p.x,p.y,p.arm,p.end,p.r,p.damage].every(Number.isFinite)))r.traps=[];
+ if(!Number.isFinite(r.wardAt))r.wardAt=0;
+ return r;
 }
 function save(){if(run&&run.hp>0){run.choice=mode==='level'?picks.slice():run.choice;saveBroken=!write(SAVE,run);lastSaved=run.t}}
 function best(){const b=read(BEST,{t:0,kills:0,wave:0});return {t:b.t||0,kills:b.kills||0,wave:b.wave||0}}
@@ -103,12 +123,12 @@ function on(id,fn){const el=$(id);if(el)el.onclick=fn}
 function title(){mode='title';hud.hidden=true;$('streak').hidden=true;finger=null;keys.clear();hideBanner();
  const saved=read(SAVE);const can=goodSave(saved),record=best();
  const ash=Array.from({length:14},(_,i)=>'<i style="--x:'+(15+(i*41)%83)+'%;--y:'+(7+(i*19)%56)+'%;--s:'+(2+i%3)+'px;--d:-'+(i*.39).toFixed(2)+'s"></i>').join('');
- panel('<div class="hero-art" aria-hidden="true"><img src="eclipse.svg?v=3" alt="" width="920" height="760" fetchpriority="high"><div class="embers">'+ash+'</div></div><div class="hero-copy"><div class="kicker hero-kicker">ENDLESS EMBER</div><h1>夜明けなき<span>灯</span></h1><p class="tagline">紅い糸で、夜を切り裂け。</p><div class="hero-badges"><span>無限ウェーブ</span><span>武器５種</span><span>レベル上限なし</span></div><div class="actions">'+(can?'<button class="primary" id="continue" data-focus>つづきから<small>第'+count(saved.wave)+'波・Lv. '+count(saved.level)+'</small></button>':'')+'<button '+(can?'':'class="primary" data-focus')+' id="start">'+(can?'はじめから':'はじめから <small>最初の夜へ</small>')+'</button></div><div class="hero-guide"><span>ドラッグで移動 · 攻撃は自動</span><small>PC：WASD / 矢印キー</small></div>'+(record.t>0?'<p class="sub">最高記録 '+timeLabel(record.t)+' ・ 第'+count(record.wave)+'波</p>':'')+'</div><div class="hero-chapter" aria-hidden="true">紅糸 // CRIMSON THREAD</div>');
+ panel('<div class="hero-art" aria-hidden="true"><img src="eclipse.svg?v=3" alt="" width="920" height="760" fetchpriority="high"><div class="embers">'+ash+'</div></div><div class="hero-copy"><div class="kicker hero-kicker">ENDLESS EMBER</div><h1>夜明けなき<span>灯</span></h1><p class="tagline">紅い糸で、夜を切り裂け。</p><div class="hero-badges"><span>無限ウェーブ</span><span>武器８種</span><span>支援４種</span><span>レベル上限なし</span></div><div class="actions">'+(can?'<button class="primary" id="continue" data-focus>つづきから<small>第'+count(saved.wave)+'波・Lv. '+count(saved.level)+'</small></button>':'')+'<button '+(can?'':'class="primary" data-focus')+' id="start">'+(can?'はじめから':'はじめから <small>最初の夜へ</small>')+'</button></div><div class="hero-guide"><span>ドラッグで移動 · 攻撃は自動</span><small>PC：WASD / 矢印キー</small></div>'+(record.t>0?'<p class="sub">最高記録 '+timeLabel(record.t)+' ・ 第'+count(record.wave)+'波</p>':'')+'</div><div class="hero-chapter" aria-hidden="true">紅糸 // CRIMSON THREAD</div>');
  on('continue',()=>{const s=read(SAVE);if(goodSave(s))start(s);else title()});
  on('start',()=>{if(can){confirmReset()}else start(newRun())});
 }
 function confirmReset(){mode='confirm';panel('<h2>新しい夜を始める？</h2><p>いまの途中データは上書きされます。<br>最高記録は残ります。</p><div class="actions"><button class="primary" id="reset" data-focus>新しく始める</button><button id="cancel">戻る</button></div>');on('reset',()=>start(newRun()));on('cancel',title)}
-function start(r){run=r;streak=0;lastKill=-Infinity;fx.length=hitText.length=0;finger=null;keys.clear();initAudio();hud.hidden=false;lastSaved=0;hideBanner();
+function start(r){run=extendSave(r);streak=0;lastKill=-Infinity;fx.length=hitText.length=sporeBursts.length=0;finger=null;keys.clear();initAudio();hud.hidden=false;lastSaved=0;hideBanner();
  if(run.choice.length===3){picks=run.choice.slice();showPicks()}else{resume();if(run.t<1)showBanner('第1波','夜が始まる',2.5)} save();refreshHud();
 }
 function resume(){if(!run)return;mode='play';overlay.hidden=true;initAudio();last=performance.now()}
@@ -119,11 +139,23 @@ function pause(){if(mode!=='play')return;mode='pause';$('streak').hidden=true;ke
 function gameOver(){mode='over';$('streak').hidden=true;finger=null;keys.clear();remove(SAVE);hideBanner();updateBest();const b=best();beeper(180,.30,.055,'triangle',63);
  panel('<div class="kicker">夜明けを待つ</div><h2>灯りが消えた</h2><div class="record"><div><b>'+timeLabel(run.t)+'</b>生存</div><div><b>'+count(run.kills)+'</b>撃破</div><div><b>'+run.wave+'</b>到達の波</div></div><p class="sub">最高生存 '+timeLabel(b.t)+'</p><div class="actions"><button class="primary" id="retry" data-focus>もう一度</button><button id="back">タイトルへ</button></div>');on('retry',()=>start(newRun()));on('back',title)
 }
-function choosePicks(){const available=[0,1,2,3,4,5,6,7],options=[];if(run.level<=3){const fresh=[1,2,3,4].filter(i=>!run.levels[i]);if(fresh.length){const i=fresh[Math.floor(rng()*fresh.length)];options.push(i);available.splice(available.indexOf(i),1)}}while(options.length<3){const i=Math.floor(rng()*available.length);options.push(available.splice(i,1)[0])}return options}
+function choosePicks(){
+ const available=choices.map((a,id)=>a.at<=run.level?id:-1).filter(id=>id>=0),options=[];
+ const take=pool=>{if(pool.length){const id=pool[Math.floor(rng()*pool.length)];options.push(id);available.splice(available.indexOf(id),1)}};
+ if(run.level<=3)take([1,2,3,4].filter(i=>!choiceLevel(run,i)));
+ else{
+  const unlocked=available.filter(i=>i>=8&&choices[i].at===run.level&&!choiceLevel(run,i));
+  const unseen=available.filter(i=>i>=8&&!choiceLevel(run,i));
+  if(unlocked.length)take(unlocked);
+  else if(run.level%3===0)take(unseen);
+ }
+ while(options.length<3)take(available);
+ return options;
+}
 function showPicks(){
  mode='level';$('streak').hidden=true;finger=null;keys.clear();run.choice=picks.slice();
- const options=picks.map((i,slot)=>{const item=i<5?weapons[i]:passives[i-5],lv=i<5?run.levels[i]:run.perks[i-5];return '<button class="pick" style="--accent:'+item.color+'" id="pick'+slot+'"><span class="ico">'+item.icon+'</span><span><b>'+item.name+'</b><small>'+(lv?item.upgrade:item.description)+'</small></span><span class="badge">'+(i<5&&!lv?'新武器':'Lv. '+(lv+1))+'</span></button>'}).join('');
- panel('<div class="kicker">LEVEL UP / LV. '+run.level+'</div><h2>次の力を選べ</h2><p class="sub">新しい武器を手に入れるか、今の力を伸ばす。</p><div id="pick-list">'+options+'</div>');
+ const options=picks.map((i,slot)=>{const a=choices[i],item=(a.w?weapons:passives)[a.i],lv=choiceLevel(run,i);return '<button class="pick" style="--accent:'+item.color+'" id="pick'+slot+'"><span class="ico">'+item.icon+'</span><span><b>'+item.name+'</b><small>'+(lv?item.upgrade:item.description)+'</small></span><span class="badge">'+(!lv?(a.w?'新武器':'新スキル'):'Lv. '+(lv+1))+'</span></button>'}).join('');
+ panel('<div class="kicker">LEVEL UP / LV. '+run.level+'</div><h2>次の力を選べ</h2><p class="sub">武器やスキルを手に入れるか、今の力を伸ばす。</p><div id="pick-list">'+options+'</div>');
  picks.forEach((i,j)=>on('pick'+j,()=>select(i)));
 }
 function levelIfReady(){
@@ -131,28 +163,39 @@ function levelIfReady(){
  run.xp-=xpNeed(run.level);run.level++;run.peak=run.level;picks=choosePicks();showPicks();beeper(720,.13,.05,'triangle',1040);save();refreshHud();
 }
 function select(i){if(mode!=='level'||!picks.includes(i))return;
- if(i<5){run.levels[i]++;if(run.levels[i]===1)run.cd[i]=.18}else{run.perks[i-5]++;if(i===6){const gain=12+Math.floor(Math.pow(run.perks[1],.72)*2);run.max+=gain;run.hp=Math.min(run.max,run.hp+gain+run.max*.28)}}
+ const a=choices[i];if(a.w){run.levels[a.i]++;if(run.levels[a.i]===1)run.cd[a.i]=.18}else{run.perks[a.i]++;if(i===6){const gain=12+Math.floor(Math.pow(run.perks[1],.72)*2);run.max+=gain;run.hp=Math.min(run.max,run.hp+gain+run.max*.28)}}
  run.choice=[];picks=[];resume();beeper(620,.09,.055,'triangle',820);save();refreshHud();levelIfReady();
 }
 function showBanner(a,b,n=2){banner.classList.toggle('boss',a.includes('巨影'));banner.classList.remove('show');banner.firstElementChild.textContent=a;banner.lastElementChild.textContent=b;bannerClock=n;banner.classList.add('show')}
 function hideBanner(){bannerClock=0;banner.classList.remove('show')}
 function refreshHud(){
  if(!run)return;const chain=$('streak'),show=mode==='play'&&streak>=3&&run.t-lastKill<2.8;chain.hidden=!show;if(show)chain.textContent=count(streak)+'× 撃破チェイン';$('level').textContent='Lv. '+count(run.level);$('kills').textContent='撃破 '+count(run.kills);$('clock').textContent=timeLabel(run.t);
- $('phase').textContent='第'+count(run.wave)+'波'+(run.wave%4===0?' · 巨影':'');
+ $('phase').textContent='第'+count(run.wave)+'波'+(run.wave%8===0?' · 織王':run.wave%4===0?' · 巨影':'');
  $('hp-bar').style.transform='scaleX('+clamp(run.hp/run.max,0,1)+')';$('xp-bar').style.transform='scaleX('+clamp(run.xp/xpNeed(run.level),0,1)+')';
  $('hp-text').textContent='体力 '+count(Math.ceil(run.hp))+' / '+count(run.max);
  $('xp-text').textContent='経験値 '+count(run.xp)+' / '+count(xpNeed(run.level));
  $('active-weapons').textContent=run.levels.flatMap((n,i)=>n?[weaponIcons[i]+' '+count(n)]:[]).join('  ');
  $('hint').textContent=mode==='play'&&run.t<6?'押したままドラッグで移動　／　攻撃は自動':'';
 }
+const enemiesData=[
+ [16,11,55,13,0],[11,8,95,11,0],[35,16,34,24,0],[21,12,69,19,.5],[155,29,44,39,1],
+ [19,12,66,15,0],[27,14,51,18,.8],[23,12,52,14,0],[26,13,53,16,1.05],[191,32,38,32,1.65]
+];
+function enemyKind(w,roll,special,boss){
+ if(boss)return w%8===0?9:4;
+ if(w>=12&&special<.11)return 8;
+ if(w>=8&&special<(w>=12?.22:.12))return 7;
+ if(w>=5&&special<(w>=12?.35:w>=8?.26:.15))return 6;
+ if(w>=3&&special<(w>=12?.47:w>=8?.39:w>=5?.28:.13))return 5;
+ return w>=4&&roll<.17?3:w>=3&&roll<.35?2:w>=2&&roll<.62?1:0;
+}
 function spawnEnemy(boss=false){
  const t=run.t,w=run.wave;if(run.enemies.length>=190&&!boss)return;
  const side=Math.floor(rng()*4),u=rng(),edge=45;
  let x=run.x+(side<2?(side===0?-1:1)*(W*.5+edge):(u-.5)*W),y=run.y+(side>=2?(side===2?-1:1)*(H*.5+edge):(u-.5)*H);
- let kind=boss?4:0;const roll=rng();
- if(!boss){if(w>=4&&roll<.17)kind=3;else if(w>=3&&roll<.35)kind=2;else if(w>=2&&roll<.62)kind=1}
- const ebase=[16,11,35,21,155][kind],amp=1+.13*(w-1)+.008*Math.pow(w-1,1.32);
- const enemy={id:++run.id,x,y,k:kind,hp:ebase*amp,max:ebase*amp,r:[11,8,16,12,29][kind],speed:[55,95,34,69,44][kind]*(1+.18*Math.log(w)),dmg:[13,11,24,19,39][kind]*(1+.15*Math.sqrt(w-1)),flash:0,mark:0,shooter:[0,0,0,.5,1][kind]+rng()*.8};
+ const roll=rng(),kind=enemyKind(w,roll,w>=3&&!boss?rng():1,boss);
+ const [ebase,r,speed,dmg,shoot]=enemiesData[kind],amp=1+.13*(w-1)+.008*Math.pow(w-1,1.32);
+ const enemy={id:++run.id,x,y,k:kind,hp:ebase*amp,max:ebase*amp,r,speed:speed*(1+.18*Math.log(w)),dmg:dmg*(1+.15*Math.sqrt(w-1)),flash:0,mark:0,shooter:shoot+rng()*.8};
  if(run.enemies.length>=220)dropEnemy(run.enemies[0]);run.enemies.push(enemy)
 }
 function dropEnemy(e){const i=run.enemies.indexOf(e);if(i>=0)run.enemies.splice(i,1)}
@@ -161,8 +204,10 @@ function flare(x,y,color,n=6){if(reduced)n=Math.min(3,n);for(let i=0;i<n;i++){co
 function addGem(x,y,n,h){if(run.gems.length>=170){let nearest=null,dist=Infinity;for(const q of run.gems){const d=(q.x-x)**2+(q.y-y)**2;if(d<dist){dist=d;nearest=q}}if(nearest){nearest.h=(nearest.h??nearest.n)+h;nearest.n+=n;return}}run.gems.push({x,y,n,h})}
 function harm(e,damage,color){
  if(!e||e.hp<=0)return false;e.hp-=damage;e.flash=.13;
- if(e.k===4&&hitText.length<12){hitText.push({x:e.x+4,y:e.y-15,t:.46,d:Math.round(damage),color})}
- if(e.hp<=0){run.kills++;streak=run.t-lastKill<2.8?streak+1:1;lastKill=run.t;if(!reduced&&(streak%5===0||e.k===4))emit('ring',e.x,e.y,5,e.k===4?95:40,color,.42);const reward=xpReward(e.k,run.wave,run.level);run.xp+=reward.direct;addGem(e.x,e.y,reward.stone,reward.heal);flare(e.x,e.y,color,e.k===4?15:4);if(e.k===4){showBanner('巨影を討伐','経験石を回収しよう',1.7);beeper(440,.20,.05,'triangle',780)}}
+ if(isBoss(e.k)&&hitText.length<12){hitText.push({x:e.x+4,y:e.y-15,t:.46,d:Math.round(damage),color})}
+ if(e.hp<=0){run.kills++;streak=run.t-lastKill<2.8?streak+1:1;lastKill=run.t;if(!reduced&&(streak%5===0||isBoss(e.k)))emit('ring',e.x,e.y,5,isBoss(e.k)?95:40,color,.42);const reward=xpReward(e.k,run.wave,run.level);run.xp+=reward.direct;
+  if(e.k===7&&hyp(run.x-e.x,run.y-e.y)<250&&sporeBursts.length<8)sporeBursts.push(e);
+  addGem(e.x,e.y,reward.stone,reward.heal);flare(e.x,e.y,color,isBoss(e.k)?15:4);if(isBoss(e.k)){showBanner(e.k===9?'織王を討伐':'巨影を討伐','経験石を回収しよう',1.7);beeper(440,.20,.05,'triangle',780)}}
  return true
 }
 function nearest(x,y,lim=Infinity,omit){
@@ -188,21 +233,77 @@ function useWeapons(dt){
    run.cd[i]=.79+1.55/(1+lv*.08);beeper(170,.045,.015,'triangle',410)
   }else if(i===3){
    const r=102+Math.min(132,lv*7);let hits=0;
-   for(const e of run.enemies){if(e.hp<=0)continue;const a=e.x-x,b=e.y-y,rr=hyp(a,b);if(rr<r+e.r){harm(e,23*d,color);if(rr>0){const q=e.k===4?4:16;e.x+=a/rr*q;e.y+=b/rr*q}hits++}}
+   for(const e of run.enemies){if(e.hp<=0)continue;const a=e.x-x,b=e.y-y,rr=hyp(a,b);if(rr<r+e.r){harm(e,23*d,color);if(rr>0){const q=isBoss(e.k)?4:16;e.x+=a/rr*q;e.y+=b/rr*q}hits++}}
    emit('ring',x,y,12,r,color,.38);run.cd[i]=.72+1.34/(1+lv*.10);if(hits)beeper(148,.085,.018,'triangle',78)
-  }else{
+  }else if(i===4){
    let target=nearest(x,y,440);if(!target){run.cd[i]=.20;continue}const q=Math.min(4,1+Math.floor((lv-1)/5));let used=new Set();
    for(let j=0;j<q&&target;j++){if(run.meteor.length>=12)run.meteor.shift();run.meteor.push({x:target.x,y:target.y,t:.42,life:.42,d:34*d*(1+.05*Math.max(0,lv-16)),r:58+Math.min(88,lv*4),color});used.add(target.id);target=nearest(target.x+36,target.y+36,280,used)}
    run.cd[i]=.88+1.53/(1+lv*.08)
+  }else if(i===5){
+   const target=nearest(x,y,355);
+   if(!target){run.cd[i]=.21;continue}
+   const chosen=[target],spread=58+Math.min(60,lv*4),power=.31+.37*lv/(lv+19),life=1.23+Math.log1p(lv)*.18;
+   const hits=2+Math.min(5,Math.floor(lv/4));
+   for(const e of run.enemies){if(chosen.length>=hits)break;if(e!==target&&e.hp>0&&(e.x-target.x)**2+(e.y-target.y)**2<=spread*spread)chosen.push(e)}
+   for(const e of chosen){e.threadPower=power;e.threadUntil=run.t+life;emit('thread',x,y,e.x,e.y,color,.38);harm(e,9*d,color)}
+   run.cd[i]=1.34+1.49/(1+lv*.085);
+  }else if(i===6){
+   const target=nearest(x,y,225);if(!target){run.cd[i]=.22;continue}
+   const a=Math.atan2(target.y-y,target.x-x),vel=350;
+   shot(x+Math.cos(a)*12,y+Math.sin(a)*12,Math.cos(a)*vel,Math.sin(a)*vel,19*d,color,1.65,false,32);
+   const q=run.shots[run.shots.length-1];q.returnBlade=true;
+   run.cd[i]=.93+1.82/(1+lv*.085);
+  }else if(i===7){
+   const recent=run.traps[run.traps.length-1];
+   if(recent&&(x-recent.x)**2+(y-recent.y)**2<28**2){run.cd[i]=.40;continue}
+   if(run.traps.length>=6)run.traps.shift();
+   run.traps.push({x,y,arm:run.t+.28,end:run.t+13+Math.log1p(lv)*.48,r:71+Math.min(99,lv*4.5),damage:33*d});
+   run.cd[i]=1.65+2.3/(1+lv*.095);
   }
  }
 }
+function springTraps(){
+ const traps=run.traps,color=weapons[7].color;
+ for(let i=traps.length-1;i>=0;i--){
+  const p=traps[i];if(run.t>=p.end){traps.splice(i,1);continue}
+  if(run.t<p.arm)continue;
+  if(run.enemies.some(e=>e.hp>0&&(e.x-p.x)**2+(e.y-p.y)**2<(26+e.r)**2)){
+   traps.splice(i,1);
+   for(const e of run.enemies)if(e.hp>0&&(e.x-p.x)**2+(e.y-p.y)**2<(p.r+e.r)**2)harm(e,p.damage,color);
+   emit('ring',p.x,p.y,5,p.r,color,.35);flare(p.x,p.y,color,10);beeper(132,.105,.034,'triangle',75);
+  }
+ }
+}
+function threadSpeed(e,t){return e.threadUntil>t&&Number.isFinite(e.threadPower)?1-clamp(e.threadPower,0,.68)*(e.r>=24?.48:1):1}
 const bladeRadius=n=>48+Math.min(109,5.1*n+Math.log1p(n)*4);
 const bladeAngle=(j,q)=>run.t*2.7+j*TAU/q;
+function telegraphEnemy(e,dx,dy,d,dt){
+ const k=e.k,reach=k===6?205:k===8?360:410;
+ if(e.action==='warn'){
+  e.actionTime-=dt;
+  if(e.actionTime>0)return;
+  if(k===6){e.action='dash';e.actionTime=.31;return}
+  if(k===8){
+   shot(e.x,e.y,Math.cos(e.aim)*215,Math.sin(e.aim)*215,e.dmg*.46,'#7febff',1.65,true);
+  }else{
+   for(let j=0;j<8;j++){
+    const b=e.aim+(j+.5)*TAU/8;
+    shot(e.x,e.y,Math.cos(b)*136,Math.sin(b)*136,e.dmg*.40,'#ffc181',2.5,true);
+   }
+   emit('ring',e.x,e.y,7,69,'#ffc181',.45);
+  }
+  e.action=null;e.shooter=k===8?3.35:3.1;
+ }else if(e.action==='dash'){
+  e.actionTime-=dt;if(e.actionTime<=0){e.action=null;e.shooter=2.45}
+ }else{
+  e.shooter=(e.shooter??0)-dt;
+  if(d<reach&&e.shooter<=0){e.action='warn';e.actionTime=k===6?.63:k===8?.80:.94;e.aim=Math.atan2(dy,dx)}
+ }
+}
 function update(dt){
  if(mode!=='play'||!run)return;
  run.t+=dt;run.inv=Math.max(0,run.inv-dt);if(bannerClock>0&&(bannerClock-=dt)<=0)hideBanner();
- const w=waveFor(run.t);if(w>run.wave){run.wave=w;const boss=w%4===0;showBanner('第'+count(w)+'波',boss?'巨影が灯りを狙っている':'敵の群れが近づく',2);if(boss&&run.lastBoss<w){run.lastBoss=w;spawnEnemy(true);beeper(164,.22,.05,'triangle',95)}}
+ const w=waveFor(run.t);if(w>run.wave){run.wave=w;const boss=w%4===0;showBanner('第'+count(w)+'波',boss?(w%8===0?'織王が糸を張りはじめた':'巨影が灯りを狙っている'):'敵の群れが近づく',2);if(boss&&run.lastBoss<w){run.lastBoss=w;spawnEnemy(true);beeper(164,.22,.05,'triangle',95)}}
  let mx=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0),my=(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0);
  if(finger){const dx=finger.x-finger.ox,dy=finger.y-finger.oy,len=hyp(dx,dy);if(len>4){const v=clamp((len-4)/43,0,1);mx+=dx/len*v;my+=dy/len*v}}
  const norm=Math.max(1,hyp(mx,my)),speed=166+Math.min(133,23*Math.log1p(run.perks[0]))+run.perks[0]*.22;
@@ -212,22 +313,44 @@ function update(dt){
  const grid=new Map(),size=27;
  for(const e of run.enemies){if(e.hp<=0)continue;const dx=run.x-e.x,dy=run.y-e.y,d=hyp(dx,dy)||1;const tx=e.x/size|0,ty=e.y/size|0,key=tx+':'+ty;
   let ox=0,oy=0;const peers=grid.get(key);if(peers)for(const p of peers){const a=e.x-p.x,b=e.y-p.y,r=hyp(a,b);if(r>0&&r<e.r+p.r*.64){const k=Math.min(39,(e.r+p.r*.64-r)*4.1);ox+=a/r*k;oy+=b/r*k}}
-  const pace=(e.k===3&&d<155&&d>95?.20:e.k===3&&d<=95?-.28:1);
-  e.x+=(dx/d*e.speed*pace+clamp(ox,-72,72))*dt;e.y+=(dy/d*e.speed*pace+clamp(oy,-72,72))*dt;
+  const k=e.k;
+  if(k===6||k===8||k===9)telegraphEnemy(e,dx,dy,d,dt);
+  let pace=(k===3&&d<155&&d>95?.20:k===3&&d<=95?-.28:1),side=0;
+  if(k===5&&d<285&&d>87){pace=.68;side=(e.id%2?1:-1)*.88*clamp((285-d)/100,0,1)}
+  if(k===8&&d<285)pace=d<165?-.34:.08;
+  if(e.action==='warn'){pace=0;ox=0;oy=0}
+  const slow=typeof threadSpeed==='function'?threadSpeed(e,run.t):1;
+  if(e.action==='dash'){
+   const dash=Math.min(385,e.speed*4.2)*slow;e.x+=Math.cos(e.aim)*dash*dt;e.y+=Math.sin(e.aim)*dash*dt;
+  }else{
+   e.x+=((dx*pace-dy*side)/d*e.speed*slow+clamp(ox,-72,72))*dt;
+   e.y+=((dy*pace+dx*side)/d*e.speed*slow+clamp(oy,-72,72))*dt;
+  }
   if(!peers)grid.set(key,[e]);else if(peers.length<7)peers.push(e);
   if(e.flash>0)e.flash-=dt;if(e.k===3||e.k===4){e.shooter-=dt;if(e.shooter<=0&&d<475){e.shooter=e.k===4?2.7:3.1+rng()*1.3;const a=Math.atan2(dy,dx),q=e.k===4?5:1;for(let j=0;j<q;j++){const b=a+(j-(q-1)/2)*.19;shot(e.x,e.y,Math.cos(b)*115,Math.sin(b)*115,e.dmg*.43,'#fa8caf',4.1,true)}}}
   if(d<e.r+12&&run.inv<=0)playerHit(e.dmg,e.x,e.y);
  }
  if(run.hp<=0){refreshHud();gameOver();return}
- useWeapons(dt);
+ useWeapons(dt);springTraps();
  for(let i=run.meteor.length-1;i>=0;i--){const m=run.meteor[i];m.t-=dt;if(m.t<=0){for(const e of run.enemies)if(e.hp>0&&(e.x-m.x)**2+(e.y-m.y)**2<(m.r+e.r)**2)harm(e,m.d,m.color);emit('ring',m.x,m.y,6,m.r,m.color,.35);flare(m.x,m.y,m.color,12);beeper(124,.06,.019,'triangle',62);run.meteor.splice(i,1)}}
- for(let i=run.shots.length-1;i>=0;i--){const q=run.shots[i];q.t-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.t<=0){run.shots.splice(i,1);continue}
+ for(let i=run.shots.length-1;i>=0;i--){const q=run.shots[i];q.t-=dt;
+  if(q.returnBlade&&q.t<=1.11){
+   if(!q.returning){q.returning=true;q.hit=[];q.n=32;}
+   const dx=run.x-q.x,dy=run.y-q.y,d=hyp(dx,dy);
+   if(d<17){run.shots.splice(i,1);continue}
+   q.vx=440*dx/d;q.vy=440*dy/d;
+  }
+  q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.t<=0){run.shots.splice(i,1);continue}
   if(q.enemy){if(hyp(q.x-run.x,q.y-run.y)<13){if(run.inv<=0)playerHit(q.d,q.x,q.y);run.shots.splice(i,1)}continue}
-  for(const e of run.enemies){if(e.hp<=0||q.hit.includes(e.id)||(e.x-q.x)**2+(e.y-q.y)**2>(e.r+5)**2)continue;q.hit.push(e.id);harm(e,q.d,q.color);if(--q.n<=0)break}
+  for(const e of run.enemies){if(e.hp<=0||q.hit.includes(e.id)||(e.x-q.x)**2+(e.y-q.y)**2>(e.r+(q.returnBlade?10:5))**2)continue;q.hit.push(e.id);harm(e,q.d,q.color);if(--q.n<=0)break}
   if(q.n<=0)run.shots.splice(i,1)
  }
  if(run.hp<=0){refreshHud();gameOver();return}
  for(let i=run.enemies.length-1;i>=0;i--){const e=run.enemies[i];if(e.hp<=0||(Math.abs(e.x-run.x)>Math.max(980,W+480)||Math.abs(e.y-run.y)>Math.max(980,H+480)))run.enemies.splice(i,1)}
+ while(sporeBursts.length){const e=sporeBursts.shift(),offset=e.id*2.39996;
+  for(let j=0;j<4;j++){const a=offset+j*TAU/4;shot(e.x+Math.cos(a)*17,e.y+Math.sin(a)*17,Math.cos(a)*88,Math.sin(a)*88,e.dmg*.23,'#c3f68d',.72,true)}
+  emit('ring',e.x,e.y,3,38,'#d4f899',.28);
+ }
  const pull=57+Math.min(100,3*Math.max(0,w-4))+Math.min(295,Math.log1p(run.perks[2])*56)+run.perks[2]*.16;let gathered=0,healing=0;
  for(let i=run.gems.length-1;i>=0;i--){const q=run.gems[i],dx=run.x-q.x,dy=run.y-q.y,d=hyp(dx,dy);
   if(d<13){run.xp+=q.n;gathered+=q.n;healing+=q.h??q.n;run.gems.splice(i,1);continue}
@@ -238,7 +361,13 @@ function update(dt){
  for(let i=hitText.length-1;i>=0;i--){const q=hitText[i];q.t-=dt;q.y-=dt*26;if(q.t<=0)hitText.splice(i,1)}
  levelIfReady();if(run.t-lastSaved>=3.5)save();
 }
-function playerHit(dmg,x,y){if(run.inv>0)return;run.hp=Math.max(0,run.hp-dmg/(1+.07*Math.log1p(run.perks[1])));run.inv=.54;const a=run.x-x,b=run.y-y,d=hyp(a,b)||1;run.x+=a/d*6;run.y+=b/d*6;flare(run.x,run.y,'#ff7e99',9);beeper(104,.12,.041,'triangle',54)}
+function playerHit(dmg,x,y){if(run.inv>0)return;
+ const ward=run.perks[3];
+ if(ward&&run.t>=run.wardAt){
+  dmg*=1-(.48+.40*ward/(ward+18));run.wardAt=run.t+6.5+13/(1+ward*.075);
+  emit('ring',run.x,run.y,13,54,passives[3].color,.38);beeper(562,.11,.026,'triangle',294);
+ }
+ run.hp=Math.max(0,run.hp-dmg/(1+.07*Math.log1p(run.perks[1])));run.inv=.54;const a=run.x-x,b=run.y-y,d=hyp(a,b)||1;run.x+=a/d*6;run.y+=b/d*6;flare(run.x,run.y,'#ff7e99',9);beeper(104,.12,.041,'triangle',54)}
 function circle(x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
 function poly(points,fill,stroke=null,width=1){c.beginPath();c.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)c.lineTo(points[i][0],points[i][1]);c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}}
 function ellipse(x,y,a,b,col){c.fillStyle=col;c.beginPath();c.ellipse(x,y,a,b,0,0,TAU);c.fill()}
@@ -271,7 +400,10 @@ function gem(x,y,q){const r=q.n>=14?6:q.n>=4?4.6:3.4;shadow(x,y,r);poly([[x,y-r]
 const mobPalette=[
  ['#713c91','#b98df2','#e8c7ff'],['#992f66','#ff7d9e','#ffd3b4'],
  ['#96503b','#ef9f76','#fff0aa'],['#245b65','#69e9db','#d8fff3'],
- ['#86263f','#ff8b96','#fff1a2']
+ ['#86263f','#ff8b96','#fff1a2'],
+ ['#346a80','#7bd8f5','#e5ffff'],['#a43c48','#ff9075','#fff4b0'],
+ ['#577637','#a6d66c','#fffa9c'],['#376098','#83defc','#d2ffff'],
+ ['#864c73','#ffbd95','#fff4cf']
 ];
 function trace(points,ink,width){
  c.beginPath();c.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)c.lineTo(points[i][0],points[i][1]);
@@ -304,6 +436,33 @@ function mob(e,x,y,t){
   poly([[0,-16],[8,-9],[10,-1],[14,11],[6,8],[2,12],[-1,7],[-7,10],[-13,12],[-9,-2],[-7,-9]],body,ink,1.7);
   poly([[0,-14],[6,-5],[0,3],[-6,-5]],'#122634',edge,1.35);poly([[0,-10],[2.7,-4],[0,-1],[-2.7,-4]],eye);
   trace([[-9,5],[-7,1],[-4,6]],edge,.95);trace([[4,6],[7,1],[9,5]],edge,.95);
+ }else if(k===5){ // Crosswing sidesteps toward the player
+  const flex=reduced?0:Math.sin(t*10+e.id)*1.9;
+  poly([[-16,-10+flex],[-8,-7],[-4,-3],[0,-8],[4,-3],[8,-7],[16,-10-flex],[12,5],[6,10],[0,7],[-6,10],[-12,5]],body,ink,1.65);
+  trace([[-14,-7+flex],[-9,2],[-6,4]],edge,1.45);trace([[14,-7-flex],[9,2],[6,4]],edge,1.45);
+  poly([[-4,-3],[0,-6],[4,-3],[0,3]],eye);
+ }else if(k===6){ // Emberhorn with twin forward horns
+  c.rotate((Number.isFinite(e.aim)?e.aim:0)+Math.PI/2);
+  poly([[-10,8],[-12,-4],[-15,-14],[-9,-12],[-6,-6],[0,-10],[6,-6],[9,-12],[15,-14],[12,-4],[10,8],[0,13]],body,ink,1.9);
+  poly([[-12,-5],[-15,-14],[-10,-12],[-7,-6]],edge);poly([[12,-5],[15,-14],[10,-12],[7,-6]],edge);
+  trace([[-4,-5],[0,-3],[4,-5]],eye,1.7);trace([[-6,5],[0,8],[6,5]],edge,1.25);
+ }else if(k===7){ // Bursting spore
+  poly([[-14,4],[-9,0],[-9,-6],[-5,-10],[4,-12],[8,-7],[10,-2],[15,3],[11,8],[3,8],[-1,13],[-6,8],[-12,8]],body,ink,1.65);
+  trace([[-11,5],[-4,3],[3,4],[11,5]],edge,1.3);
+  circle(0,-4,3.2,eye);circle(-5,-4,1.35,edge);circle(5,-6,1.2,edge);
+ }else if(k===8){ // Prism marksman
+  poly([[0,-14],[9,-7],[13,3],[5,10],[0,7],[-5,10],[-13,3],[-9,-7]],body,ink,1.8);
+  poly([[-10,-5],[-13,0],[-9,7],[-7,2]],edge);poly([[10,-5],[13,0],[9,7],[7,2]],edge);
+  poly([[0,-10],[5,0],[0,6],[-5,0]],'#111e3e',edge,.9);ellipse(0,-1,2.6,1.45,eye);
+ }else if(k===9){ // The loom regent
+  for(const sh of [-1,1]){
+   trace([[sh*4,-3],[sh*10,-8],[sh*17,-6],[sh*19,1]],edge,1.05);
+   trace([[sh*5,0],[sh*13,1],[sh*19,9]],edge,1.05);
+   trace([[sh*4,3],[sh*10,8],[sh*14,13]],edge,1.05);
+  }
+  poly([[-14,3],[-9,-9],[-3,-10],[0,-15],[3,-10],[9,-9],[14,3],[7,8],[5,13],[0,10],[-5,13],[-7,8]],body,ink,1.65);
+  poly([[-7,-7],[0,-11],[7,-7],[5,5],[0,9],[-5,5]],'#352347',edge,.9);
+  for(const sh of [-1,1]){ellipse(sh*2.8,-3,1.65,1.05,eye);ellipse(sh*2.2,1,1.2,.8,eye)}
  }else{ // Eclipse regent
   c.strokeStyle='#ff667d72';c.lineWidth=.8;c.beginPath();c.ellipse(0,7,17,4.7,0,0,TAU);c.stroke();
   poly([[-14,9],[-13,0],[-17,-8],[-14,-7],[-12,-15],[-6,-9],[-3,-15],[0,-11],[3,-15],[6,-9],[12,-15],[14,-7],[17,-8],[13,0],[14,9],[8,8],[4,12],[-4,12],[-8,8]],body,ink,1.6);
@@ -312,7 +471,21 @@ function mob(e,x,y,t){
   poly([[0,1],[2.4,5],[0,8],[-2.4,5]],'#fb6c60');
  }
  c.restore();
- if(k===4){c.fillStyle='#221525';c.fillRect(x-r,y+r+7,r*2,5);c.fillStyle='#ff8a91';c.fillRect(x-r,y+r+7,r*2*clamp(e.hp/e.max,0,1),5)}
+ if(isBoss(k)){c.fillStyle='#221525';c.fillRect(x-r,y+r+7,r*2,5);c.fillStyle='#ff8a91';c.fillRect(x-r,y+r+7,r*2*clamp(e.hp/e.max,0,1),5)}
+}
+function enemyTell(e,x,y){
+ if(e.action!=='warn')return;
+ const k=e.k,a=e.aim,color=k===6?'#ffae82':k===8?'#92ecff':'#ffcf96';
+ const p=clamp(1-e.actionTime/(k===6?.63:k===8?.80:.94),0,1);
+ c.save();c.globalAlpha=.38+.55*p;c.strokeStyle=color;c.lineWidth=1.4+1.7*p;
+ c.beginPath();c.arc(x,y,e.r+4+p*5,0,TAU);c.stroke();c.setLineDash([5,5]);
+ if(k===9){for(let j=0;j<8;j++){
+  const b=a+(j+.5)*TAU/8;
+  trace([[x+Math.cos(b)*30,y+Math.sin(b)*30],[x+Math.cos(b)*105,y+Math.sin(b)*105]],color,1.2+1.2*p);
+ }}else{
+  const len=k===6?126:245;trace([[x,y],[x+Math.cos(a)*len,y+Math.sin(a)*len]],color,1.4+1.8*p);
+ }
+ c.restore();
 }
 function drawPlayer(x,y,t,face=1,hurt=false,moving=false){
  const step=reduced||!moving?0:Math.sin(t*13)*3.3,breath=reduced?0:Math.sin(t*5)*.55;
@@ -351,18 +524,28 @@ function paint(now){
  grid(W/2-ox,H/2-oy,t,active?r.wave:1);
  if(!active){for(let i=0;i<30;i++){const a=i*2.39996,rad=Math.max(W,H)*(.19+((i*13)%23)/83),x=W/2+Math.cos(a+t*.035)*rad,y=H/2+Math.sin(a+t*.035)*rad;mob({id:i,k:i%4,r:9+(i%3)*2,flash:0},x,y,t)}drawPlayer(W/2,H/2+30,t);return}
  const vis=(x,y,pad=45)=>x>=-pad&&x<=W+pad&&y>=-pad&&y<=H+pad;
+ for(const p of r.traps){
+  const x=p.x+ox,y=p.y+oy;if(!vis(x,y))continue;
+  const live=t>=p.arm;
+  circle(x,y,26,live?'#ff9d4718':'#ff9d4708');
+  poly([[x,y-13],[x+13,y],[x,y+13],[x-13,y]],live?'#502536':'#351a30',live?'#ffd185':'#a97775',1.35);
+  circle(x,y,live?3.4:1.9,live?'#ffd185':'#8f5e66');
+  if(live){trace([[x-21,y],[x-16,y],[x-10,y-6]],'#ffa4569a',1);trace([[x+21,y],[x+16,y],[x+10,y+6]],'#ffa4569a',1)}
+ }
  for(const q of r.gems){const x=q.x+ox,y=q.y+oy;if(vis(x,y))gem(x,y,q)}
  for(const m of r.meteor){const x=m.x+ox,y=m.y+oy;if(!vis(x,y,m.r+15))continue;c.globalAlpha=.38+.35*(1-m.t/m.life);c.lineWidth=1.5;c.strokeStyle=m.color;c.setLineDash([3,4]);c.beginPath();c.arc(x,y,m.r,0,TAU);c.stroke();c.setLineDash([]);c.globalAlpha=.82;poly([[x-12,y-83*m.t/m.life-12],[x+1,y-66*m.t/m.life],[x-6,y-57*m.t/m.life],[x-23,y-90*m.t/m.life]],m.color);c.globalAlpha=1}
- for(const e of r.enemies){const x=e.x+ox,y=e.y+oy;if(vis(x,y))mob(e,x,y,t)}
+ for(const e of r.enemies){const x=e.x+ox,y=e.y+oy;if(vis(x,y)){enemyTell(e,x,y);mob(e,x,y,t);if(e.threadUntil>t){const u=e.r+3;trace([[x-u,y+u*.21],[x,y-u*.34],[x+u,y+u*.17]],'#ffb1d2bf',1.35);trace([[x-u*.68,y-u*.30],[x+u*.68,y+u*.36]],'#ffd5dfa0',1)}}}
  const l=r.levels[1];if(l){const n=Math.min(5,2+Math.floor((l-1)/4)),rad=bladeRadius(l);for(let i=0;i<n;i++){const a=bladeAngle(i,n),x=W/2+Math.cos(a)*rad,y=H/2+Math.sin(a)*rad;c.save();c.translate(x,y);c.rotate(a+1);c.fillStyle='#c5afffc0';c.beginPath();c.moveTo(-6,-13);c.quadraticCurveTo(17,-6,5,15);c.quadraticCurveTo(8,1,-6,-13);c.fill();c.restore()}}
- for(const q of r.shots){const x=q.x+ox,y=q.y+oy;if(!vis(x,y))continue;if(q.enemy){circle(x,y,4.5,q.color);circle(x,y,1.7,'#ffe9ef')}else{c.strokeStyle=q.color;c.lineWidth=5;c.globalAlpha=.24;c.beginPath();c.moveTo(x-q.vx*.047,y-q.vy*.047);c.lineTo(x,y);c.stroke();c.globalAlpha=1;c.lineWidth=2.3;c.beginPath();c.moveTo(x-q.vx*.034,y-q.vy*.034);c.lineTo(x,y);c.stroke();circle(x,y,2.5,'#fff7dc')}}
+ for(const q of r.shots){const x=q.x+ox,y=q.y+oy;if(!vis(x,y))continue;if(q.returnBlade){c.save();c.translate(x,y);c.rotate(reduced?0:(q.returning?-1:1)*t*13);poly([[-11,0],[0,-5],[12,-2],[5,1],[10,4],[0,5]],'#b4f6eb','#255963',1);trace([[-6,0],[6,-1]],'#ffffffc0',1);c.restore()}else if(q.enemy){circle(x,y,4.5,q.color);circle(x,y,1.7,'#ffe9ef')}else{c.strokeStyle=q.color;c.lineWidth=5;c.globalAlpha=.24;c.beginPath();c.moveTo(x-q.vx*.047,y-q.vy*.047);c.lineTo(x,y);c.stroke();c.globalAlpha=1;c.lineWidth=2.3;c.beginPath();c.moveTo(x-q.vx*.034,y-q.vy*.034);c.lineTo(x,y);c.stroke();circle(x,y,2.5,'#fff7dc')}}
  for(const q of fx){const x=q.x+ox,y=q.y+oy,p=1-q.life/q.ttl;c.globalAlpha=1-p;
   if(q.kind==='dot'){const a=q.size*(1.02-p*.55);c.globalAlpha*=(.45+.45*(1-p));poly([[x,y-a*1.8],[x+a,y],[x,y+a*1.45],[x-a,y]],q.color);c.globalAlpha=1-p;circle(x,y,Math.max(.45,a*.55),'#fff3d2')}
   if(q.kind==='ring'){c.strokeStyle=q.color;c.lineWidth=1.2+(1-p)*4;c.beginPath();c.arc(x,y,q.a+(q.b-q.a)*p,0,TAU);c.stroke()}
+  if(q.kind==='thread'){const xx=q.a+ox,yy=q.b+oy;trace([[x,y],[(x+xx)/2,(y+yy)/2+14],[xx,yy]],q.color,1.45);trace([[x,y],[(x+xx)/2,(y+yy)/2+7],[xx,yy]],'#ffedf6',.65)}
   if(q.kind==='line'){c.strokeStyle=q.color;c.lineWidth=1.3+(1-p)*2;c.beginPath();c.moveTo(x,y);const xx=q.a+ox,yy=q.b+oy;for(let i=1;i<6;i++){const u=i/6;c.lineTo(x+(xx-x)*u+Math.sin(i*1.7+p*4)*8,y+(yy-y)*u+Math.cos(i*1.3+p*3)*8)}c.lineTo(xx,yy);c.stroke()}
   c.globalAlpha=1
  }
  drawPlayer(W/2,H/2,t,r.face,r.inv>.01&&Math.floor(r.inv*20)%2===0,mode==='play'&&(keys.size>0||(finger&&hyp(finger.x-finger.ox,finger.y-finger.oy)>4)));
+ if(r.perks[3]&&r.t>=r.wardAt){const x=W/2,y=H/2;c.strokeStyle='#e1c5ff9c';c.lineWidth=1.1;c.beginPath();c.arc(x,y,22,0,TAU);c.stroke()}
  if(r.inv>.12&&!reduced){c.save();c.globalAlpha=(r.inv-.12)*.65;c.strokeStyle='#e94279';c.lineWidth=17;c.strokeRect(0,0,W,H);c.restore()}
 
  for(const q of hitText){c.globalAlpha=Math.min(1,q.t*4);c.fillStyle=q.color;c.font='800 11px sans-serif';c.fillText(String(q.d),q.x+ox,q.y+oy);c.globalAlpha=1}
@@ -391,7 +574,7 @@ title();requestAnimationFrame(frame);
 if(new URLSearchParams(location.search).has('verify'))Object.defineProperty(window,'yorubiVerify',{value:{
  state:()=>({mode,run:run?JSON.parse(JSON.stringify(run)):null,picks:picks.slice(),finger:!!finger}),
  award:n=>{if(mode==='play'){run.xp+=n;levelIfReady()}},
- upgrade:i=>{if(mode==='play'){picks=[i,(i+1)%8,(i+2)%8];showPicks();select(i)}},
+ upgrade:i=>{if(mode==='play'){picks=[i,(i+1)%choices.length,(i+2)%choices.length];showPicks();select(i)}},
  jump:wave=>{if(mode==='play'){run.t=(wave-1)*24-.06;run.wave=Math.max(1,wave-1)}},
  attack:()=>{if(mode==='play'){run.enemies=[{id:++run.id,x:run.x+70,y:run.y,k:0,hp:1,max:1,r:11,speed:0,dmg:0,flash:0,mark:0,shooter:1}];run.cd[0]=0}},
  harm:n=>{if(mode==='play'){run.inv=0;playerHit(n,run.x-15,run.y)}},
