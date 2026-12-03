@@ -85,7 +85,7 @@ body{overscroll-behavior:none}button{font:inherit;font-weight:800;cursor:pointer
 </style>
 <link rel="stylesheet"
  href="ember-art.css?v=3">
-<link rel="stylesheet" href="assemble-poster.css?v=1">
+<link rel="stylesheet" href="assemble-ink.css?v=1">
 </head>
 <body>
 <canvas id="screen" aria-label="アッセンブル ゲーム画面"></canvas><div id="vignette"></div>
@@ -486,7 +486,7 @@ function on(id,fn){const el=$(id);if(el)el.onclick=fn}
 function title(){mode='title';hud.hidden=true;$('hint').textContent='';$('streak').hidden=true;finger=null;keys.clear();hideBanner();
  const saved=heroSave(heroId(read(LASTHERO)))||heroSave('crimson')||Object.keys(roster).map(heroSave).find(Boolean);const can=!!saved,record=best();
  const liveRecord=record.t>0?'<span class="cinema-record">最高記録 '+timeLabel(record.t)+' · 第'+count(record.wave)+'波</span>':'';
- panel('<div class="cinema-world" aria-hidden="true"><img class="cinema-rift" src="title-rift.webp" width="840" height="1120" alt="" fetchpriority="high"><img class="cinema-team" src="assemble-key-art.svg" width="1000" height="1240" fetchpriority="high" alt=""></div><div class="cinema-grade" aria-hidden="true"></div><div class="cinema-grain" aria-hidden="true"></div><div class="cinema-headline"><span class="cinema-build">ENDLESS SURVIVAL</span><span class="cinema-edition">非公式ファンゲーム</span></div><div class="cinema-copy"><p class="cinema-kicker" aria-hidden="true">A S S E M B L E</p><h1 class="cinema-title">アッセンブル</h1><p class="cinema-tag">この夜は、終わらない。</p><div class="cinema-actions">'+(can?'<button class="primary" id="continue" data-focus>つづきから<small>'+heroOf(saved).name+' · Lv. '+count(saved.level)+'</small></button>':'')+'<button id="start" '+(can?'':'class="primary" data-focus')+'>ヒーローを選ぶ</button></div><div class="cinema-footer"><span>ドラッグで移動 · 攻撃は自動</span>'+liveRecord+'</div></div>');
+ panel('<div class="cinema-world" aria-hidden="true"><img class="cinema-team" src="assemble-ink.svg" width="1000" height="1240" fetchpriority="high" alt=""></div><div class="cinema-grade" aria-hidden="true"></div><div class="cinema-grain" aria-hidden="true"></div><div class="cinema-headline"><span class="cinema-build"><b>01</b><span lang="en">ENDLESS<br>SURVIVAL</span></span><span class="cinema-edition">非公式ファンゲーム</span></div><div class="cinema-copy"><p class="cinema-kicker" aria-hidden="true" lang="en">ASSEMBLE</p><h1 class="cinema-title">アッセンブル</h1><p class="cinema-tag">終わらない夜に、集結せよ。</p><div class="cinema-actions">'+(can?'<button class="primary" id="continue" data-focus>つづきから<small>'+heroOf(saved).name+' · Lv. '+count(saved.level)+'</small></button>':'')+'<button id="start" '+(can?'':'class="primary" data-focus')+'>ヒーローを選ぶ</button></div><div class="cinema-footer"><span>ドラッグで移動 · 攻撃は自動</span>'+liveRecord+'</div></div>');
  on('continue',()=>{if(can)start(saved);else title()});
  on('start',()=>chooseHero());
 }
