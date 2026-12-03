@@ -118,11 +118,11 @@ const weaponIcons=weapons.map(w=>w.icon);
 const roster={
  crimson:{name:'紅糸',en:'CRIMSON THREAD',role:'バランス',ink:'#ff83a2',mark:'✦',normal:'灯火の針',n:'近い敵へ光の針を飛ばす。',power:'紅糸の結界',p:'周囲を糸で縛り、敵の足を止める。',cd:13},
  iron:{name:'アイアンマン',en:'IRON MAN',role:'長距離・貫通',ink:'#70d9ff',mark:'◇',normal:'リパルサー',n:'高速の光弾を連射する。',power:'ユニビーム',p:'正面を貫く長距離ビーム。',cd:15},
- thor:{name:'ソー',en:'THOR',role:'連鎖・広範囲',ink:'#b7caff',mark:'ϟ',normal:'ストームブレイカー',n:'斧の雷が近くの敵へ連鎖する。',power:'雷神の嵐',p:'周囲に雷を落とし、敵を鈍らせる。',cd:17},
- hulk:{name:'ハルク',en:'SMART HULK',role:'近接・高体力',ink:'#b3ef82',mark:'✹',normal:'ヘヴィスマッシュ',n:'腕で周囲を殴り、敵を押し返す。',power:'ガンマ・クラップ',p:'強い衝撃波を放ち、短時間ひるまない。',cd:15,hp:145},
- cap:{name:'キャプテン・アメリカ',en:'CAPTAIN AMERICA',role:'往復攻撃・防御',ink:'#84c7ff',mark:'⛨',normal:'ヴィブラニウムの盾',n:'飛ばした盾が行き帰りで敵を打つ。',power:'最後の防衛線',p:'敵を押し返し、数秒間ダメージを大幅に軽減。',cd:16},
- widow:{name:'ブラック・ウィドウ',en:'BLACK WIDOW',role:'機動・妨害',ink:'#73f2df',mark:'✧',normal:'ウィドウズ・バイト',n:'近くの敵2体に電撃を当てて鈍らせる。',power:'シャドウ・パルス',p:'周囲を感電させ、短時間すり抜けられる。',cd:14},
- ronin:{name:'ホークアイ（ローニン）',en:'HAWKEYE / RONIN',role:'精密・遠距離',ink:'#ffd687',mark:'➶',normal:'精密射撃',n:'狙った敵に貫通する矢を放つ。',power:'トリック・アロー',p:'トリック矢を扇状に放ち、正面を一掃。',cd:13},
+ thor:{name:'ソー',en:'THOR',role:'連鎖・広範囲',ink:'#b7caff',mark:'ϟ',normal:'ストームブレイカー',n:'斧を投げ、行きも帰りも斬る。命中すると周りに雷が走る。',power:'雷神の嵐',p:'周囲に雷を落とし、敵を鈍らせる。',cd:17},
+ hulk:{name:'ハルク',en:'SMART HULK',role:'近接・高体力',ink:'#b3ef82',mark:'✹',normal:'ヘヴィスマッシュ',n:'目の前の敵を強打。近くの群れごと吹き飛ばす。',power:'ガンマ・クラップ',p:'強い衝撃波を放ち、短時間ひるまない。',cd:15,hp:145},
+ cap:{name:'キャプテン・アメリカ',en:'CAPTAIN AMERICA',role:'往復攻撃・防御',ink:'#84c7ff',mark:'⛨',normal:'ヴィブラニウムの盾',n:'盾が敵から敵に跳ね返り、最後は手元に戻る。',power:'最後の防衛線',p:'敵を押し返し、数秒間ダメージを大幅に軽減。',cd:16},
+ widow:{name:'ブラック・ウィドウ',en:'BLACK WIDOW',role:'機動・妨害',ink:'#73f2df',mark:'✧',normal:'電撃バトン／ウィドウズ・バイト',n:'近くでは電撃バトンで二連撃。離れた敵には電撃弾。',power:'シャドウ・パルス',p:'周囲を感電させ、短時間すり抜けられる。',cd:14},
+ ronin:{name:'ホークアイ（ローニン）',en:'HAWKEYE / RONIN',role:'精密・遠距離',ink:'#ffd687',mark:'➶',normal:'ローニンの刀／弓',n:'至近距離の敵は刀で斬り、遠い敵には貫通する矢を放つ。',power:'トリック・アロー',p:'トリック矢を扇状に放ち、正面を一掃。',cd:13},
 };
 const heroId=h=>typeof h==='string'&&Object.hasOwn(roster,h)?h:'crimson';
 const heroOf=r=>roster[heroId(r?.hero)];
@@ -295,10 +295,10 @@ Object.assign(roster,phase23);
 // Numeric unlock slots append to legacy 0–11; do not re-order this table.
 const heroBuilds={
  crimson:['紅糸の檻','✣','bind',135,295,1.7,29,'最寄りの敵の周囲を糸で絡める。','残り火の導き','◇','pull',1.2,'経験石をより遠くから引き寄せる。',[1,5,6,7,8,11]],
- iron:['マイクロミサイル','✦','blast',88,355,1.85,36,'狙った敵の位置に着弾し、周囲をまとめて攻撃。','アーク・リアクター','◇','charge',1.17,'固有技の待ち時間を短くする。',[2,4,5,6,9,11]],
- cap:['シールド・スロー','⛨','return',12,220,1.53,37,'盾を投げ返し、往路と復路の両方で敵を打つ。','スーパーソルジャー血清','✶','armor',1.15,'敵から受けるダメージを減らす。',[1,3,5,6,9,11]],
- hulk:['サンダー・クラップ','✷','pulse',113,108,1.8,42,'地面を踏みつけ、接近した敵を押し返す。','ガンマ線','✚','regen',1.17,'ダメージを受けても体力がゆっくり回復。',[3,4,6,7,10,11]],
- thor:['ムジョルニア','ϟ','chain',155,280,1.65,32,'標的から近くの敵へ落雷が連鎖する。','雷神の力','✵','power',1.02,'習得した専用攻撃と通常武器の威力を上げる。',[2,3,4,6,7,11]],
+ iron:['マイクロミサイル','✦','blast',88,355,1.85,36,'小型ミサイルが敵を追尾し、着弾の爆風で周囲を巻き込む。','アーク・リアクター','◇','charge',1.17,'固有技の待ち時間を短くする。',[2,4,5,6,9,11]],
+ cap:['シールド・スロー','⛨','return',12,220,1.53,37,'盾を投げ、多くの敵へ連続で跳ね返して手元に戻す。','スーパーソルジャー血清','✶','armor',1.15,'敵から受けるダメージを減らす。',[1,3,5,6,9,11]],
+ hulk:['サンダー・クラップ','✷','pulse',113,108,1.8,42,'両手の衝撃波で、接近した敵を全方向に吹き飛ばす。','ガンマ線','✚','regen',1.17,'ダメージを受けても体力がゆっくり回復。',[3,4,6,7,10,11]],
+ thor:['ムジョルニア','ϟ','chain',155,280,1.65,32,'ムジョルニアを投げて呼び戻す。命中すると近くの敵に雷が伝わる。','雷神の力','✵','power',1.02,'習得した専用攻撃と通常武器の威力を上げる。',[2,3,4,6,7,11]],
  widow:['ウィドウズ・バイト（電撃弾）','⊙','bind',91,245,1.43,31,'狙った場所に電撃を起こし、敵の足を鈍らせる。','レッドルームの訓練','⌁','speed',1.22,'走る速度を上げ、敵の間を抜けやすくする。',[1,2,5,7,8,10]],
  ronin:['爆発矢（ブラスト・アロー）','➶','blast',68,440,1.6,40,'離れた標的の周囲で矢が炸裂する。','精密射撃','✦','haste',1.2,'通常武器と習得攻撃が次に撃てるまでの時間を縮める。',[4,5,7,8,9,10]],
  war:['ショルダー・キャノン','▥','fan',5,315,1.95,24,'狭い扇状に弾をまとめて放つ。','ウォーマシン・アーマー','⛨','armor',1.33,'重装甲で被ダメージを減らす。',[3,4,6,7,10,11]],
@@ -336,7 +336,15 @@ function castBuild(dt){
  const type=b[2],strength=b[6]*dpsLevel(lv)*(1+.024*Math.max(0,lv-12))*buildDamage(),area=b[3]+Math.min(75,3.3*lv),x=run.x,y=run.y;
  run.buildWait=.49+b[5]/(1+.09*lv);
  const a=Math.atan2(enemy.y-y,enemy.x-x);
- if(type==='pulse'){
+ if(run.hero==='iron'){
+  const other=nearest(enemy.x,enemy.y,140,new Set([enemy.id]));
+  launchSignature('missile',enemy,strength*.81,'#ff9b77',lv,area);
+  if(other)launchSignature('missile',other,strength*.62,'#ff9b77',lv,area*.84);
+ }else if(run.hero==='cap'){
+  launchSignature('shield',enemy,strength,col,lv,2);
+ }else if(run.hero==='thor'){
+  launchSignature('hammer',enemy,strength,col,lv);
+ }else if(type==='pulse'){
   heroCrush(x,y,area,strength,col,{push:27});emit('ring',x,y,10,area,col,.34);
  }else if(type==='blast'||type==='bind'||type==='vortex'){
   const ex=enemy.x,ey=enemy.y;
@@ -576,6 +584,102 @@ function heroAngle(r=450){const e=nearest(run.x,run.y,r);return e?Math.atan2(e.y
 function fireFan(a,count,step,v,mult,ink,{life=1.05,pierce=1}={}){
  for(let j=0;j<count;j++){const b=a+(j-(count-1)/2)*step,dx=Math.cos(b),dy=Math.sin(b);shot(run.x+dx*13,run.y+dy*13,dx*v,dy*v,mult,ink,life,false,pierce)}
 }
+function launchSignature(type,e,damage,ink,level,extra=0){
+ const x=run.x,y=run.y,a=Math.atan2(e.y-y,e.x-x);
+ const speed=type==='missile'?320:type==='shield'?445:380;
+ shot(x+Math.cos(a)*14,y+Math.sin(a)*14,Math.cos(a)*speed,Math.sin(a)*speed,damage,ink,type==='shield'?2.8:2.35);
+ const q=run.shots.at(-1);
+ q.signature=type;q.target=e.id;q.speed=speed;q.age=0;q.lv=level;q.extra=extra;q.out=type==='hammer'?.69:.86;
+ q.jumps=type==='shield'?(2+Math.min(4,Math.floor(level/4))+extra):0;
+}
+function seekSignature(q,x,y,v,dt){
+ const dx=x-q.x,dy=y-q.y,dd=hyp(dx,dy);
+ if(dd<1e-7)return;
+ q.vx=dx/dd*v;q.vy=dy/dd*v;
+ const step=Math.min(dd,v*dt);q.x+=dx/dd*step;q.y+=dy/dd*step;
+}
+function nearSegment(e,x0,y0,x,y,margin){
+ const xx=x-x0,yy=y-y0,d2=xx*xx+yy*yy,a=d2?clamp(((e.x-x0)*xx+(e.y-y0)*yy)/d2,0,1):0;
+ return (e.x-(x0+xx*a))**2+(e.y-(y0+yy*a))**2<(e.r+margin)**2
+}
+function axeSpark(e,q){
+ let sx=e.x,sy=e.y;const done=new Set([e.id]);const n=1+Math.min(3,Math.floor(q.lv/5));
+ for(let j=0;j<n;j++){
+  const a=nearest(sx,sy,106+Math.min(50,q.lv*3),done);if(!a)break;
+  emit('line',sx,sy,a.x,a.y,q.color,.29);harm(a,q.d*(.51-.07*j),q.color);done.add(a.id);sx=a.x;sy=a.y;
+ }
+}
+function processSignature(q,dt){
+ q.age=(q.age||0)+dt;q.t-=dt;
+ const beforeX=q.x,beforeY=q.y;
+ const target=()=>run.enemies.find(e=>e.id===q.target&&e.hp>0&&!q.hit.includes(e.id));
+ if(q.signature==='missile'){
+  const e=target()||nearest(q.x,q.y,220);
+  if(!e||q.t<=0)return false;
+  q.target=e.id;seekSignature(q,e.x,e.y,Math.min(640,q.speed+q.age*290),dt);
+  if(nearSegment(e,beforeX,beforeY,q.x,q.y,8)){
+   heroCrush(q.x,q.y,q.extra||75,q.d,q.color);emit('ring',q.x,q.y,6,q.extra||75,q.color,.31);flare(q.x,q.y,q.color,7);return false
+  }
+  return true;
+ }
+ if(q.signature==='shield'){
+  if(!q.home){
+   const e=target()||nearest(q.x,q.y,235,new Set(q.hit));
+   if(!e||!q.jumps||q.t<.68)q.home=true;
+   else{
+    q.target=e.id;seekSignature(q,e.x,e.y,q.speed,dt);
+    if(nearSegment(e,beforeX,beforeY,q.x,q.y,8)){
+     q.hit.push(e.id);q.jumps--;harm(e,q.d*(1-Math.min(.26,q.hit.length*.046)),q.color);
+     emit('ring',e.x,e.y,4,25,q.color,.22);flare(e.x,e.y,q.color,3);
+     const next=q.jumps&&nearest(e.x,e.y,156+Math.min(50,q.lv*3),new Set(q.hit));
+     if(next)q.target=next.id;else q.home=true;
+    }
+   }
+  }
+  if(q.home){if(hyp(q.x-run.x,q.y-run.y)<17||q.t<=0)return false;seekSignature(q,run.x,run.y,570,dt)}
+  return true;
+ }
+ if(q.signature!=='axe'&&q.signature!=='hammer')return false;
+ if(!q.home&&q.age>=q.out){q.home=true;q.hit=[];q.sparked=false}
+ if(q.home){if(hyp(q.x-run.x,q.y-run.y)<17||q.t<=0)return false;seekSignature(q,run.x,run.y,525,dt)}
+ else{q.x+=q.vx*dt;q.y+=q.vy*dt}
+ for(const e of run.enemies){if(e.hp<=0||q.hit.includes(e.id)||!nearSegment(e,beforeX,beforeY,q.x,q.y,11))continue;
+  q.hit.push(e.id);harm(e,q.d*(q.home?.84:1),q.color);
+  if(!q.sparked){q.sparked=true;axeSpark(e,q)}
+ }
+ return q.t>0;
+}
+function signatureArc(a,r,damage,ink,width=1,{push=0,slow=0}={}){
+ let kills=0;
+ for(const e of run.enemies){
+  const dx=e.x-run.x,dy=e.y-run.y,d=hyp(dx,dy);
+  if(e.hp<=0||d>r+e.r||Math.abs(Math.atan2(Math.sin(Math.atan2(dy,dx)-a),Math.cos(Math.atan2(dy,dx)-a)))>width)continue;
+  if(harm(e,damage,ink))kills++;
+  if(push&&d>0&&e.hp>0){const force=push*(isBoss(e.k)?.22:1);e.x+=dx/d*force;e.y+=dy/d*force}
+  if(slow&&e.hp>0){e.threadUntil=Math.max(e.threadUntil||0,run.t+.75);e.threadPower=Math.max(e.threadPower||0,slow)}
+ }
+ emit('slash',run.x,run.y,a,r,ink,.24,width);return kills;
+}
+function paintSignature(q,x,y,t){
+ const a=Math.atan2(q.vy,q.vx),ink=q.color;
+ c.save();c.globalAlpha=.26;trace([[x-q.vx*.052,y-q.vy*.052],[x,y]],ink,9);c.restore();
+ c.save();c.translate(x,y);
+ if(q.signature==='shield'){
+  c.scale(.88+.12*Math.cos(q.age*25),1);
+  circle(0,0,11,'#f4f5ff');circle(0,0,8.8,'#b63657');circle(0,0,6.3,'#f5d3c9');circle(0,0,4.6,'#416aa1');
+  poly([[0,-3.5],[1,-1],[3,-1],[1.8,.4],[2.1,2.5],[0,1.3],[-2.1,2.5],[-1.8,.4],[-3,-1],[-1,-1]],'#efefff');
+ }else if(q.signature==='missile'){
+  c.rotate(a);poly([[-10,-2],[-16,0],[-10,2],[-12,4],[-20,0],[-12,-4]],'#f6a37e');
+  poly([[-9,-4],[5,-4],[11,0],[5,4],[-9,4],[-6,0]],'#ae4d5c','#ffbea0',1.1);trace([[-3,0],[7,0]],'#fff7e4',1.2);
+ }else{
+  c.rotate(reduced?a:a+q.age*18);trace([[-8,11],[2,-8]],'#a9795a',3.4);
+  if(q.signature==='hammer')poly([[-7,-13],[9,-14],[13,-8],[10,-3],[-5,-3],[-9,-7]],'#d3e0ff','#7d8fb3',1.1);
+  else poly([[-3,-7],[2,-13],[8,-15],[15,-13],[12,-4],[5,-2],[2,-6]],'#bbd4eb','#6386b2',1.25);
+  trace([[-3,-12],[7,-13],[11,-10]],'#eff4ff',1.6);
+ }
+ c.restore();
+}
+
 function heroPrimary(lv,d){
  const id=run.hero,h=heroOf(run),ink=h.ink,x=run.x,y=run.y,scale=1+Math.max(0,lv-13)*.027;
  const reach={iron:490,thor:345,hulk:72,cap:235,widow:260,ronin:530}[id]||340;
@@ -584,19 +688,26 @@ function heroPrimary(lv,d){
  const a=Math.atan2(e.y-y,e.x-x);
  if(id==='iron'){
   fireFan(a,1+Math.min(2,Math.floor(lv/6)),.08,590,23*d*scale,ink,{life:.9,pierce:1+Math.min(3,Math.floor(lv/6))});run.cd[0]=.32+.43/(1+lv*.15);
- }else if(id==='thor'||id==='widow'){
-  const thor=id==='thor';const seen=new Set();let sx=x,sy=y;
-  for(let i=0;i<(thor?3+Math.min(6,Math.floor(lv/4)):2+Math.min(3,Math.floor(lv/6)))&&e;i++){
-   emit('line',sx,sy,e.x,e.y,ink,.27);if(!thor&&e.hp>0){e.threadUntil=Math.max(e.threadUntil||0,run.t+.85);e.threadPower=Math.max(e.threadPower||0,.32)}
-   harm(e,(thor?21:19)*d*scale*(i?.79:1),ink);seen.add(e.id);sx=e.x;sy=e.y;e=nearest(sx,sy,thor?155:95,seen)
-  }run.cd[0]=(thor?.57:.42)+.46/(1+lv*.11);
+ }else if(id==='thor'){
+  launchSignature('axe',e,28*d*scale,ink,lv);run.cd[0]=.73+.58/(1+lv*.13);
  }else if(id==='hulk'){
-  const r=76+Math.min(92,lv*4);
-  heroCrush(x,y,r,39*d*scale,ink,{push:18});emit('ring',x,y,14,r,ink,.32);run.cd[0]=.41+.60/(1+lv*.105);
+  const r=78+Math.min(76,lv*3.8);
+  signatureArc(a,r,46*d*scale,ink,1.51,{push:33});emit('ring',x+Math.cos(a)*24,y+Math.sin(a)*24,10,r*.65,ink,.3);
+  run.cd[0]=.44+.54/(1+lv*.105);
  }else if(id==='cap'){
-  fireFan(a,1,.0,400,29*d*scale,ink,{life:1.62,pierce:12});const q=run.shots.at(-1);q.returnBlade=true;q.shieldVisual=true;run.cd[0]=.58+.57/(1+lv*.12);
+  launchSignature('shield',e,33*d*scale,ink,lv);run.cd[0]=.8+.53/(1+lv*.12);
+ }else if(id==='widow'){
+  const mid=hyp(e.x-x,e.y-y);
+  if(mid<86+e.r){
+   const r=74+Math.min(31,lv*2);signatureArc(a-.28,r,24*d*scale,ink,.68,{slow:.32});signatureArc(a+.31,r,21*d*scale,ink,.73,{slow:.38});
+   run.cd[0]=.35+.28/(1+lv*.15);
+  }else{
+   fireFan(a,2,.095,530,14*d*scale,ink,{life:.53,pierce:2});run.cd[0]=.43+.40/(1+lv*.13);
+  }
  }else if(id==='ronin'){
-  fireFan(a,1+Math.min(1,Math.floor(lv/7)),.055,680,34*d*scale,ink,{life:.87,pierce:2+Math.min(4,Math.floor(lv/5))});run.cd[0]=.43+.52/(1+lv*.12);
+  const mid=hyp(e.x-x,e.y-y);
+  if(mid<96+e.r){signatureArc(a,104+Math.min(41,lv*2),47*d*scale,ink,1.17,{push:16});run.cd[0]=.32+.32/(1+lv*.14)}
+  else{fireFan(a,1+Math.min(1,Math.floor(lv/7)),.055,680,34*d*scale,ink,{life:.87,pierce:2+Math.min(4,Math.floor(lv/5))});run.cd[0]=.43+.52/(1+lv*.12)}
 
  }
 }
@@ -744,7 +855,7 @@ function update(dt){
  if(run.hp<=0){refreshHud();gameOver();return}
  relicTick();sustainBuild(dt);useWeapons(dt);castBuild(dt);springTraps();
  for(let i=run.meteor.length-1;i>=0;i--){const m=run.meteor[i];m.t-=dt;if(m.t<=0){for(const e of run.enemies)if(e.hp>0&&(e.x-m.x)**2+(e.y-m.y)**2<(m.r+e.r)**2)harm(e,m.d,m.color);emit('ring',m.x,m.y,6,m.r,m.color,.35);flare(m.x,m.y,m.color,12);beeper(124,.06,.019,'triangle',62);run.meteor.splice(i,1)}}
- for(let i=run.shots.length-1;i>=0;i--){const q=run.shots[i];q.t-=dt;
+ for(let i=run.shots.length-1;i>=0;i--){const q=run.shots[i];if(q.signature){if(!processSignature(q,dt)){const z=run.shots.indexOf(q);if(z!==-1)run.shots.splice(z,1)}continue}q.t-=dt;
   if(q.returnBlade&&q.t<=1.11){
    if(!q.returning){q.returning=true;q.hit=[];q.n=32;}
    const dx=run.x-q.x,dy=run.y-q.y,d=hyp(dx,dy);
@@ -1011,11 +1122,12 @@ function paint(now){
  for(const m of r.meteor){const x=m.x+ox,y=m.y+oy;if(!vis(x,y,m.r+15))continue;c.globalAlpha=.38+.35*(1-m.t/m.life);c.lineWidth=1.5;c.strokeStyle=m.color;c.setLineDash([3,4]);c.beginPath();c.arc(x,y,m.r,0,TAU);c.stroke();c.setLineDash([]);c.globalAlpha=.82;poly([[x-12,y-83*m.t/m.life-12],[x+1,y-66*m.t/m.life],[x-6,y-57*m.t/m.life],[x-23,y-90*m.t/m.life]],m.color);c.globalAlpha=1}
  for(const e of r.enemies){const x=e.x+ox,y=e.y+oy;if(vis(x,y)){enemyTell(e,x,y);mob(e,x,y,t);if(e.threadUntil>t){const u=e.r+3;trace([[x-u,y+u*.21],[x,y-u*.34],[x+u,y+u*.17]],'#ffb1d2bf',1.35);trace([[x-u*.68,y-u*.30],[x+u*.68,y+u*.36]],'#ffd5dfa0',1)}}}
  const l=r.levels[1];if(l){const n=Math.min(5,2+Math.floor((l-1)/4)),rad=bladeRadius(l);for(let i=0;i<n;i++){const a=bladeAngle(i,n),x=W/2+Math.cos(a)*rad,y=H/2+Math.sin(a)*rad;c.save();c.translate(x,y);c.rotate(a+1);c.fillStyle='#c5afffc0';c.beginPath();c.moveTo(-6,-13);c.quadraticCurveTo(17,-6,5,15);c.quadraticCurveTo(8,1,-6,-13);c.fill();c.restore()}}
- for(const q of r.shots){const x=q.x+ox,y=q.y+oy;if(!vis(x,y))continue;if(q.shieldVisual){circle(x,y,10,'#eff6ff');circle(x,y,8,'#ac405f');circle(x,y,5,'#3e66a3');circle(x,y,2,'#edf6ff')}else if(q.returnBlade){c.save();c.translate(x,y);c.rotate(reduced?0:(q.returning?-1:1)*t*13);poly([[-11,0],[0,-5],[12,-2],[5,1],[10,4],[0,5]],'#b4f6eb','#255963',1);trace([[-6,0],[6,-1]],'#ffffffc0',1);c.restore()}else if(q.enemy){circle(x,y,4.5,q.color);circle(x,y,1.7,'#ffe9ef')}else{c.strokeStyle=q.color;c.lineWidth=5;c.globalAlpha=.24;c.beginPath();c.moveTo(x-q.vx*.047,y-q.vy*.047);c.lineTo(x,y);c.stroke();c.globalAlpha=1;c.lineWidth=2.3;c.beginPath();c.moveTo(x-q.vx*.034,y-q.vy*.034);c.lineTo(x,y);c.stroke();circle(x,y,2.5,'#fff7dc')}}
+ for(const q of r.shots){const x=q.x+ox,y=q.y+oy;if(!vis(x,y))continue;if(q.signature){paintSignature(q,x,y,t);continue}if(q.shieldVisual){circle(x,y,10,'#eff6ff');circle(x,y,8,'#ac405f');circle(x,y,5,'#3e66a3');circle(x,y,2,'#edf6ff')}else if(q.returnBlade){c.save();c.translate(x,y);c.rotate(reduced?0:(q.returning?-1:1)*t*13);poly([[-11,0],[0,-5],[12,-2],[5,1],[10,4],[0,5]],'#b4f6eb','#255963',1);trace([[-6,0],[6,-1]],'#ffffffc0',1);c.restore()}else if(q.enemy){circle(x,y,4.5,q.color);circle(x,y,1.7,'#ffe9ef')}else{c.strokeStyle=q.color;c.lineWidth=5;c.globalAlpha=.24;c.beginPath();c.moveTo(x-q.vx*.047,y-q.vy*.047);c.lineTo(x,y);c.stroke();c.globalAlpha=1;c.lineWidth=2.3;c.beginPath();c.moveTo(x-q.vx*.034,y-q.vy*.034);c.lineTo(x,y);c.stroke();circle(x,y,2.5,'#fff7dc')}}
  for(const q of fx){const x=q.x+ox,y=q.y+oy,p=1-q.life/q.ttl;c.globalAlpha=1-p;
   if(q.kind==='dot'){const a=q.size*(1.02-p*.55);c.globalAlpha*=(.45+.45*(1-p));poly([[x,y-a*1.8],[x+a,y],[x,y+a*1.45],[x-a,y]],q.color);c.globalAlpha=1-p;circle(x,y,Math.max(.45,a*.55),'#fff3d2')}
   if(q.kind==='ring'){c.strokeStyle=q.color;c.lineWidth=1.2+(1-p)*4;c.beginPath();c.arc(x,y,q.a+(q.b-q.a)*p,0,TAU);c.stroke()}
   if(q.kind==='thread'){const xx=q.a+ox,yy=q.b+oy;trace([[x,y],[(x+xx)/2,(y+yy)/2+14],[xx,yy]],q.color,1.45);trace([[x,y],[(x+xx)/2,(y+yy)/2+7],[xx,yy]],'#ffedf6',.65)}
+  if(q.kind==='slash'){const span=q.size||1,a=q.a-p*.22,r=q.b*(.55+.45*p);c.strokeStyle=q.color;c.lineWidth=3+6*(1-p);c.beginPath();c.arc(x,y,r,a-span,a+span);c.stroke();c.lineWidth=1.5;c.strokeStyle='#fff0da';c.beginPath();c.arc(x,y,r+2,a-span*.87,a+span*.86);c.stroke();}
   if(q.kind==='beam'){const xx=q.a+ox,yy=q.b+oy;trace([[x,y],[xx,yy]],q.color,(q.size||5)*(1-.65*p));trace([[x,y],[xx,yy]],'#fff6e9',2.8*(1-.5*p))}
   if(q.kind==='line'){c.strokeStyle=q.color;c.lineWidth=1.3+(1-p)*2;c.beginPath();c.moveTo(x,y);const xx=q.a+ox,yy=q.b+oy;for(let i=1;i<6;i++){const u=i/6;c.lineTo(x+(xx-x)*u+Math.sin(i*1.7+p*4)*8,y+(yy-y)*u+Math.cos(i*1.3+p*3)*8)}c.lineTo(xx,yy);c.stroke()}
   c.globalAlpha=1
