@@ -116,6 +116,8 @@ const choices=[...Array.from({length:5},(_,i)=>({w:true,i,at:1})),
  ...Array.from({length:3},(_,i)=>({w:false,i,at:1})),
  {w:true,i:5,at:5},{w:true,i:6,at:7},{w:true,i:7,at:10},{w:false,i:3,at:12}];
 const choiceLevel=(r,id)=>{const a=choices[id];return a.expanded!==undefined?r.expandedRanks?.[a.expanded]||0:a.ironExtra!==undefined?r.ironExtra?.[a.ironExtra]||0:a.hero?(a.w?r.buildAttack:r.buildSkill)||0:(a.w?r.levels:r.perks)[a.i]};
+// Legacy choice ID 7: XP pickup radius is a shared support card.
+const gatherChoice=7;
 const weaponCd=[.15,.18,.4,.7,.9,.6,.55,1];
 const roster={
  crimson:{name:'紅糸',en:'CRIMSON THREAD',role:'バランス',ink:'#ff83a2',mark:'✦',normal:'灯火の針',n:'近い敵へ光の針を飛ばす。',power:'紅糸の結界',p:'周囲を糸で縛り、敵の足を止める。',cd:13},
@@ -1392,12 +1394,10 @@ const enemyBaseXp=[1,2,3,3,16,3,4,3,4,20];
 const isBoss=k=>k===4||k===9;
 const earlyXp=n=>7+2.45*n+Math.pow(n,1.2)*.95;
 const xpNeed=n=>{const d=Math.max(0,n-18);return Math.ceil(d?earlyXp(18)+3.05*d+.40*Math.pow(d,1.13):earlyXp(n))};
-function xpReward(kind,w,lv){
+function xpReward(kind,w){
  const legacy=enemyBaseXp[kind]+Math.floor(w/8);
  const extra=Math.floor(Math.sqrt(Math.max(0,w-5)*.6))+(isBoss(kind)?Math.floor(Math.max(0,w-4)*1.0):0);
- const total=legacy+extra;
- const direct=w>=7||lv>=19?Math.min(total-1,Math.max(1,Math.floor(total*.35))):0;
- return {direct,stone:total-direct,heal:legacy};
+ return {stone:legacy+extra,heal:legacy};
 }
 const waveFor=t=>1+Math.floor(t/24);
 const timeLabel=t=>{const sec=Math.floor(t);return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')};
@@ -1476,7 +1476,7 @@ function isCharacterChoice(r,id){
 }
 function allowedChoices(r){
  const common=heroBuilds[r.hero][13];
- const pool=choices.flatMap((a,id)=>a.at<=r.level&&isCharacterChoice(r,id)&&(a.hero||id===0||common.includes(id)||choiceLevel(r,id)>0)?[id]:[]);
+ const pool=choices.flatMap((a,id)=>a.at<=r.level&&isCharacterChoice(r,id)&&(a.hero||id===0||id===gatherChoice||common.includes(id)||choiceLevel(r,id)>0)?[id]:[]);
  // An early hero roster can have fewer than three signature/stat choices.
  // Offer another neutral stat rather than bringing back a shared attack.
  for(let id=0;id<choices.length&&pool.length<3;id++){
@@ -1505,6 +1505,7 @@ function choosePicks(){
  const fresh=[ids[1],...learnedAttackIds(run.hero)].filter(id=>available.includes(id)&&choiceLevel(run,id)===0);
  if(fresh.length)take(run.level===3&&fresh.includes(ids[1])?[ids[1]]:fresh);
  else if(run.level%3===0)take(ids.filter(id=>available.includes(id)));
+ if(run.level===2&&!choiceLevel(run,gatherChoice)&&available.includes(gatherChoice))take([gatherChoice]);
  while(options.length<3&&available.length)take(available);
  return options;
 }
@@ -1564,7 +1565,7 @@ function addGem(x,y,n,h){if(run.gems.length>=170){let nearest=null,dist=Infinity
 function harm(e,damage,color){
  if(!e||e.hp<=0)return false;e.hp-=damage;e.flash=.13;
  if(isBoss(e.k)&&hitText.length<12){hitText.push({x:e.x+4,y:e.y-15,t:.46,d:Math.round(damage),color})}
- if(e.hp<=0){run.kills++;streak=run.t-lastKill<2.8?streak+1:1;lastKill=run.t;if(!reduced&&(streak%5===0||isBoss(e.k)))emit('ring',e.x,e.y,5,isBoss(e.k)?95:40,color,.42);const reward=xpReward(e.k,run.wave,run.level);run.xp+=reward.direct;
+ if(e.hp<=0){run.kills++;streak=run.t-lastKill<2.8?streak+1:1;lastKill=run.t;if(!reduced&&(streak%5===0||isBoss(e.k)))emit('ring',e.x,e.y,5,isBoss(e.k)?95:40,color,.42);const reward=xpReward(e.k,run.wave);
   if(e.k===7&&hyp(run.x-e.x,run.y-e.y)<250&&sporeBursts.length<8)sporeBursts.push(e);
   const leech=buildBoost('leech');if(leech)run.hp=Math.min(run.max,run.hp+Math.min(run.max*.022,1.25*leech));
   addGem(e.x,e.y,reward.stone,reward.heal);flare(e.x,e.y,color,isBoss(e.k)?15:4);if(isBoss(e.k)){showBanner(e.k===9?'織王を討伐':'巨影を討伐','経験石を回収しよう',1.7);beeper(440,.20,.05,'triangle',780)}}
@@ -1847,7 +1848,7 @@ function update(dt){
   for(let j=0;j<4;j++){const a=offset+j*TAU/4;shot(e.x+Math.cos(a)*17,e.y+Math.sin(a)*17,Math.cos(a)*88,Math.sin(a)*88,e.dmg*.23,'#c3f68d',.72,true)}
   emit('ring',e.x,e.y,3,38,'#d4f899',.28);
  }
- const pull=57+Math.min(310,48*buildBoost('pull'))+Math.min(100,3*Math.max(0,w-4))+Math.min(295,Math.log1p(run.perks[2])*56)+run.perks[2]*.16;let gathered=0,healing=0;
+ const pull=57+Math.min(310,48*buildBoost('pull'))+Math.min(295,Math.log1p(run.perks[2])*56)+run.perks[2]*.16;let gathered=0,healing=0;
  for(let i=run.gems.length-1;i>=0;i--){const q=run.gems[i],dx=run.x-q.x,dy=run.y-q.y,d=hyp(dx,dy);
   if(d<13){run.xp+=q.n;gathered+=q.n;healing+=q.h??q.n;run.gems.splice(i,1);continue}
   if(d<pull){const v=Math.min(d-1,dt*(175+(pull-d)*3.7));q.x+=dx/d*v;q.y+=dy/d*v}
