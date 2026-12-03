@@ -262,8 +262,9 @@ function phase23Special(id,lv,d){
  }
  case 'falcon':{
   const r=220+s,tx=x+dx*r,ty=y+dy*r;
-  phaseLine(x,y,a,r,34,77*d,ink);run.x=tx;run.y=ty;run.inv=Math.max(run.inv||0,.65);
-  heroCrush(tx,ty,74,45*d,ink,{push:31});emit('kin-wing',x,y,tx,ty,'#e9b1a2',.47,13);emit('kin-dust-impact',tx,ty,8,80,'#b6a79b',.45);return;
+  phaseLine(x,y,a,r,34,77*d,ink);run.inv=Math.max(run.inv||0,.65);
+  glideAttack(tx-x,ty-y,(px,py)=>{heroCrush(px,py,74,45*d,ink,{push:31});emit('kin-dust-impact',px,py,8,80,'#b6a79b',.45)});
+  emit('kin-wing',x,y,tx,ty,'#e9b1a2',.47,13);return;
  }
  case 'winter':{
   const r=129+s;heroCrush(x,y,r,108*d,ink,{push:69});run.inv=Math.max(run.inv||0,1.35);
@@ -404,14 +405,14 @@ Object.assign(expandedMoves,{
   }},
   {name:'ハイパー・ベロシティ',icon:'➠',description:'短く飛び込み、左右に走るジェット噴流で進路の敵を弾き飛ばす。',upgrade:'噴流の威力が上がり、再発動が早くなる。',range:185,cd:4.9,damage:40,action:m=>{
    const step=Math.min(74,hyp(m.tx-m.x,m.ty-m.y)*.48);
-   run.x=m.x+m.dx*step;run.y=m.y+m.dy*step;run.inv=Math.max(run.inv,.23);
+   glideAttack(m.dx*step,m.dy*step);run.inv=Math.max(run.inv,.23);
    for(const e of run.enemies){
     if(e.hp<=0)continue;
     const ux=e.x-m.x,uy=e.y-m.y,l=ux*m.dx+uy*m.dy,w=uy*m.dx-ux*m.dy;
     if(l<-18||l>step+71+e.r||Math.abs(w)>40+e.r)continue;
     harm(e,m.d,m.ink);if(e.hp>0){const s=(w>=0?1:-1)*(isBoss(e.k)?9:35);e.x-=m.dy*s;e.y+=m.dx*s;}
    }
-   for(const side of [-1,1])emit('beam',m.x-m.dy*20*side,m.y+m.dx*20*side,run.x-m.dy*31*side,run.y+m.dx*31*side,'#6bd8ff',.31,12);
+   for(const side of [-1,1])emit('beam',m.x-m.dy*20*side,m.y+m.dx*20*side,m.x+m.dx*step-m.dy*31*side,m.y+m.dy*step+m.dx*31*side,'#6bd8ff',.31,12);
   }}
  ],
  cap:[
@@ -425,9 +426,9 @@ Object.assign(expandedMoves,{
   {name:'スーパーソルジャー・スラム',icon:'✷',description:'敵の足元に向けて跳びかかり、着地点の一帯へ叩きつける。',upgrade:'着地の衝撃が強くなり、発動間隔が縮む。',range:192,cd:5.05,damage:60,action:m=>{
    const k=Math.min(1,126/Math.max(1,hyp(m.tx-m.x,m.ty-m.y))),x=m.x+(m.tx-m.x)*k,y=m.y+(m.ty-m.y)*k;
    poseHero('catch',m.a,.36);emit('ring',x,y,39,70,'#b6dfff',.35);
-   learnedAfter(.22,()=>{if(hyp(run.x-m.x,run.y-m.y)>145)return;
-    run.x=x;run.y=y;run.inv=Math.max(run.inv,.29);heroCrush(x,y,89+Math.min(34,m.l*2),m.d,m.ink,{push:24});
-    emit('ring',x,y,11,103,'#f3f2df',.46);flare(x,y,m.ink,6);
+   glideAttack(x-m.x,y-m.y,(px,py)=>{
+    heroCrush(px,py,89+Math.min(34,m.l*2),m.d,m.ink,{push:24});
+    emit('ring',px,py,11,103,'#f3f2df',.46);flare(px,py,m.ink,6);
    });
   }},
   {name:'リビング・レジェンド',icon:'⛨',description:'近くの敵弾を盾で反射し、元の敵へ撃ち返す。敵弾がなければ待機する。',upgrade:'反射した弾の威力を上げ、使える頻度を高める。',range:385,cd:4.2,damage:41,action:m=>{
@@ -475,7 +476,7 @@ Object.assign(expandedMoves,{
     if(l<0||l>len+e.r||Math.abs(side)>31+Math.min(12,m.l)+e.r)continue;
     harm(e,m.d,'#b7d899');if(e.hp>0){const shove=(side>=0?1:-1)*(isBoss(e.k)?10:35);e.x-=dy*shove;e.y+=dx*shove;}
    }
-   run.x+=dx*travel;run.y+=dy*travel;
+   glideAttack(dx*travel,dy*travel);
    emit('learned-trail',m.x,m.y,m.x+dx*len,m.y+dy*len,'#a69a76',.37,19);
    flare(run.x,run.y,'#b2a381',6);
   }},
@@ -518,8 +519,9 @@ Object.assign(expandedMoves,{
     if(l<0||l>len+75+e.r||Math.abs(lateral)>w+e.r)continue;
     harm(e,m.d,m.ink);if(e.hp>0){const p=isBoss(e.k)?9:38;e.x-=p*m.dy;e.y+=p*m.dx;phaseSlow(e,.21,.73);}
    }
-   run.x+=m.dx*len;run.y+=m.dy*len;run.inv=Math.max(run.inv,.22);poseHero('axe',m.a,.32);
-   emit('line',m.x,m.y,run.x,run.y,'#d8e5ff',.45);emit('beam',m.x,m.y,run.x,run.y,m.ink,.32,w*.61);
+   glideAttack(m.dx*len,m.dy*len);run.inv=Math.max(run.inv,.22);poseHero('axe',m.a,.32);
+   const tx=m.x+m.dx*len,ty=m.y+m.dy*len;
+   emit('line',m.x,m.y,tx,ty,'#d8e5ff',.45);emit('beam',m.x,m.y,tx,ty,m.ink,.32,w*.61);
   }},
   {name:'アウェイクニング・ルーン',icon:'ᛟ',description:'足元に雷のルーンを刻み、時間差で周囲４方向へ光弾を放つ。',upgrade:'複数回走る光弾がより強くなる。',range:286,cd:6.15,damage:31,action:m=>{
    const x=m.x,y=m.y;emit('ring',x,y,11,75,'#b7bcff',.73);flare(x,y,m.ink,5);
@@ -769,7 +771,7 @@ falcon:[
  {name:'バンク・ロール',icon:'⤿',description:'左右へ短くロールして一時回避。飛び抜けた横の敵を翼端で切る。',upgrade:'横移動時の斬撃が強くなる。',range:160,cd:3.51,damage:44,action:({l,x,y,e,a,dx,dy,d,ink})=>{
   const side=e.id%2===0?1:-1,dist=38+Math.min(16,l*1.1),u=a+side*1.22;
   const ex=x+Math.cos(u)*dist,ey=y+Math.sin(u)*dist;
-  run.x=ex;run.y=ey;run.inv=Math.max(run.inv,.42);
+  glideAttack(ex-x,ey-y);run.inv=Math.max(run.inv,.42);
   learnedLine(x,y,u,dist+75,24,d,ink,14);emit('kin-wing',x,y,ex,ey,'#e7b8b0',.36,10);
  }}
 ],
@@ -966,9 +968,10 @@ spider:[
 panther:[
  {name:'パンサー・パウンス',icon:'◥',description:'短く飛びかかり、着地点の周囲を爪で切り裂く。',upgrade:'爪の威力と着地範囲が伸びる。',range:174,cd:3.25,damage:51,action:m=>{
   const len=Math.max(0,Math.min(58,hyp(m.tx-m.x,m.ty-m.y)-25)),r=Math.min(105,69+m.l*1.4);
-  run.x+=m.dx*len;run.y+=m.dy*len;run.inv=Math.max(run.inv,.27);
-  poseHero('slice',m.a,.32);emit('ground',run.x,run.y,5,r,'#b5a0c8',.36);
-  arc(run.x,run.y,m.a,1.03,r,m.d,m.ink,17);
+  run.inv=Math.max(run.inv,.27);poseHero('slice',m.a,.32);
+   glideAttack(m.dx*len,m.dy*len,(px,py)=>{
+    emit('ground',px,py,5,r,'#b5a0c8',.36);arc(px,py,m.a,1.03,r,m.d,m.ink,17);
+   });
  }},
  {name:'ヴィブラニウム・連爪',icon:'⋮',description:'正面を二度切り裂く。初撃で怯ませ、踏みとどまった敵は返しの爪で斬る。',upgrade:'初撃と返しの爪の威力が伸びる。',range:98,cd:2.2,damage:38,action:m=>{
   const len=Math.min(142,100+m.l*1.4);
@@ -1028,7 +1031,7 @@ marvel:[
  {name:'コズミック・ダイブ',icon:'↘',description:'短い加速で強襲し、狙った位置に着弾の衝撃を起こす。',upgrade:'衝撃範囲と威力が伸びる。',range:196,cd:3.55,damage:56,action:m=>{
   const r=Math.min(127,67+m.l*2.55),dist=hyp(m.tx-m.x,m.ty-m.y),step=Math.min(65,Math.max(0,dist-r*.55));
   const x=m.x+m.dx*step,y=m.y+m.dy*step;
-  run.x=x;run.y=y;run.inv=Math.max(run.inv,.25);poseHero('burst',m.a,.38);
+  glideAttack(m.dx*step,m.dy*step);run.inv=Math.max(run.inv,.25);poseHero('burst',m.a,.38);
   emit('line',x-m.dx*63,y-m.dy*63-36,m.tx,m.ty,m.ink,.35);
   sigil(m.tx,m.ty,r,m.ink,.39);
   learnedAfter(.22,()=>heroCrush(m.tx,m.ty,r,m.d,m.ink,{push:29}));
@@ -1064,6 +1067,24 @@ function learnedAttackIds(id){
 }
 function expandedRank(v){return Number.isSafeInteger(v)&&v>=0?v:0}
 let learnedQueue=[];
+let attackMotion=null;
+function glideAttack(dx,dy,after){
+ const distance=hyp(dx,dy);
+ // Keep the stick live and never add multiple forced movement bursts together.
+ if(distance<.5||attackMotion||run.hulkLeap){if(after)after(run.x,run.y);return}
+ const duration=Math.max(.16,distance/365);
+ attackMotion={dx,dy,duration,age:0,progress:0,after};
+ run.inv=Math.max(run.inv,duration+.035);
+}
+function moveAttack(dt){
+ const q=attackMotion;if(!q)return;
+ q.age=Math.min(q.duration,q.age+dt);
+ const u=q.age/q.duration,p=u*u*(3-2*u),delta=p-q.progress;
+ run.x+=q.dx*delta;run.y+=q.dy*delta;q.progress=p;
+ if(u>=1){
+  attackMotion=null;if(q.after)q.after(run.x,run.y);
+ }
+}
 function learnedAfter(delay,act){
  if(learnedQueue.length<36)learnedQueue.push({at:run.t+clamp(delay,.02,5),act});
 }
@@ -1157,7 +1178,7 @@ function castBuild(dt){
    harm(e,strength,col);
    if(e.hp>0){const push=isBoss(e.k)?8:21;e.x+=dx*push;e.y+=dy*push;}
   }
-  const step=Math.min(36,hyp(enemy.x-x,enemy.y-y)*.54);run.x+=dx*step;run.y+=dy*step;run.inv=Math.max(run.inv,.24);
+  const step=Math.min(36,hyp(enemy.x-x,enemy.y-y)*.54);glideAttack(dx*step,dy*step);run.inv=Math.max(run.inv,.24);
   poseHero('catch',a,.28);emit('ground',x+dx*step,y+dy*step,8,wide,'#d2c1ac',.28);emit('slash',x+dx*step,y+dy*step,a,wide+14,'#fff1bf',.32,.95);
  }else if(type==='lightningRealm'){
   const ex=enemy.x,ey=enemy.y;
@@ -1167,6 +1188,7 @@ function castBuild(dt){
   emit('ring',ex,ey,area*.41,area,'#aab8ff',.59);
   emit('ring',ex,ey,1,area*.74,'#eef4ff',.38);flare(ex,ey,col,6);
  }else if(type==='hulkLeap'){
+  if(attackMotion)return;
   const dx=Math.cos(a),dy=Math.sin(a),distance=Math.max(8,Math.min(138,hyp(enemy.x-x,enemy.y-y)-19));
   run.hulkLeap={at:run.t,end:run.t+.34,dx:dx*distance,dy:dy*distance,moved:0,r:area,d:strength};
   run.inv=Math.max(run.inv,.38);poseHero('hulk-leap',a,.35);emit('ground',x,y,6,33,'#d3bc8c',.3);
@@ -1459,7 +1481,7 @@ function title(){mode='title';hud.hidden=true;$('hint').textContent='';$('streak
  on('start',()=>chooseHero());
 }
 function confirmReset(id,group){mode='confirm';panel('<h2>このキャラを最初から？</h2><p>'+roster[id].name+'の途中セーブだけが上書きされます。<br>他のキャラ・解放済みキャラ・最高記録は残ります。</p><div class="actions"><button class="primary" id="reset" data-focus>新しく始める</button><button id="cancel">戻る</button></div>');on('reset',()=>{if(eligible(id))start(newRun(id))});on('cancel',()=>heroDetail(id,group))}
-function start(r){run=extendSave(r);learnedQueue.length=0;combatPose=null;streak=0;lastKill=-Infinity;fx.length=hitText.length=sporeBursts.length=0;finger=null;keys.clear();initAudio();hud.hidden=false;lastSaved=0;hideBanner();
+function start(r){run=extendSave(r);learnedQueue.length=0;attackMotion=null;combatPose=null;streak=0;lastKill=-Infinity;fx.length=hitText.length=sporeBursts.length=0;finger=null;keys.clear();initAudio();hud.hidden=false;lastSaved=0;hideBanner();
  if(run.choice.length===3){picks=run.choice.slice();showPicks()}else{resume();if(run.t<1)showBanner('第1波','夜が始まる',2.5)} save();refreshHud();
 }
 function resume(){if(!run)return;mode='play';overlay.hidden=true;$('hero-power').hidden=false;initAudio();last=performance.now()}
@@ -1796,6 +1818,7 @@ function update(dt){
  if(finger){const dx=finger.x-finger.ox,dy=finger.y-finger.oy,len=hyp(dx,dy);if(len>4){const v=clamp((len-4)/43,0,1);mx+=dx/len*v;my+=dy/len*v}}
  const norm=Math.max(1,hyp(mx,my)),speed=166+Math.min(92,38*buildBoost('speed'))+Math.min(133,23*Math.log1p(run.perks[0]))+run.perks[0]*.22;
  run.x+=mx/norm*dt*speed;run.y+=my/norm*dt*speed;if(Math.abs(mx)>.045)run.face=Math.sign(mx);
+ moveAttack(dt);
  run.spawn-=dt;let guard=0;while(run.spawn<=0&&guard++<4){spawnEnemy();if(w>=3&&rng()<Math.min(.67,(w-2)*.067))spawnEnemy();run.spawn+=.16+.72/Math.pow(w,.66)}
  // Movement and light separation; avoid O(n²) after a large horde appears.
  const grid=new Map(),size=27;
@@ -2484,7 +2507,7 @@ function paint(now){
   if(q.kind==='line'){c.strokeStyle=q.color;c.lineWidth=1.3+(1-p)*2;c.beginPath();c.moveTo(x,y);const xx=q.a+ox,yy=q.b+oy;for(let i=1;i<6;i++){const u=i/6;c.lineTo(x+(xx-x)*u+Math.sin(i*1.7+p*4)*8,y+(yy-y)*u+Math.cos(i*1.3+p*3)*8)}c.lineTo(xx,yy);c.stroke()}
   c.globalAlpha=1
  }
- drawRosterHero(W/2,H/2,t,r.face,r.inv>.01&&Math.floor(r.inv*20)%2===0,mode==='play'&&(keys.size>0||(finger&&hyp(finger.x-finger.ox,finger.y-finger.oy)>4)));
+ drawRosterHero(W/2,H/2,t,r.face,r.inv>.01&&Math.floor(r.inv*20)%2===0,mode==='play'&&(!!attackMotion||keys.size>0||(finger&&hyp(finger.x-finger.ox,finger.y-finger.oy)>4)));
  if(r.perks[3]&&r.t>=r.wardAt){const x=W/2,y=H/2;c.strokeStyle='#e1c5ff9c';c.lineWidth=1.1;c.beginPath();c.arc(x,y,22,0,TAU);c.stroke()}
  if(r.inv>.12&&!reduced){c.save();c.globalAlpha=(r.inv-.12)*.65;c.strokeStyle='#e94279';c.lineWidth=17;c.strokeRect(0,0,W,H);c.restore()}
 
