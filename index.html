@@ -104,7 +104,7 @@ body{overscroll-behavior:none}button{font:inherit;font-weight:800;cursor:pointer
 (()=>{'use strict';
 const $=id=>document.getElementById(id),canvas=$('screen'),c=canvas.getContext('2d',{alpha:false}),overlay=$('overlay'),hud=$('hud'),banner=$('waves');
 // Increase the player-visible version when publishing any change.
-const GAME_VERSION='v19';
+const GAME_VERSION='v20';
 const TAU=Math.PI*2,SAVE='yorubi-survivor-save-1',BEST='yorubi-survivor-best-1',AUDIO='yorubi-survivor-audio';
 // ASSEMBLE: character attacks only
 const crimsonPrimary={name:'灯火の針',icon:'✦',color:'#ffe195',description:'近い敵へ光の針を自動で飛ばす。',upgrade:'威力アップ。数段ごとに針が増え、速く撃てる。'};
@@ -1667,7 +1667,31 @@ function spawnEnemy(boss=false){
 function dropEnemy(e){const i=run.enemies.indexOf(e);if(i>=0)run.enemies.splice(i,1)}
 function emit(kind,x,y,a,b,color,ttl=.22,size=0){if(fx.length>=120)fx.shift();fx.push({kind,x,y,a,b,color,ttl,life:ttl,size})}
 function flare(x,y,color,n=6){if(reduced)n=Math.min(3,n);for(let i=0;i<n;i++){const a=rng()*TAU;emit('dot',x,y,Math.cos(a)*(35+rng()*80),Math.sin(a)*(35+rng()*80),color,.18+rng()*.22,1+rng()*2)}}
-function addGem(x,y,n,h){if(run.gems.length>=170){let nearest=null,dist=Infinity;for(const q of run.gems){const d=(q.x-x)**2+(q.y-y)**2;if(d<dist){dist=d;nearest=q}}if(nearest){nearest.h=(nearest.h??nearest.n)+h;nearest.n+=n;return}}run.gems.push({x,y,n,h})}
+function mergeGem(g,n,h){g.h=(g.h??g.n)+h;g.n+=n}
+function addGem(x,y,n,h){
+ const stones=run.gems;
+ if(stones.length>=170){
+  let adjacent=null,near=11**2,far=-1,farthest=-1;
+  for(let i=0;i<stones.length;i++){
+   const q=stones[i],d=(q.x-x)**2+(q.y-y)**2;
+   if(d<near){near=d;adjacent=q}
+   const distance=(q.x-run.x)**2+(q.y-run.y)**2;
+   if(distance>farthest){farthest=distance;far=i}
+  }
+  if(adjacent){mergeGem(adjacent,n,h);return}
+  // Free a slot behind the player, never teleport a new kill's XP to an old distant stone.
+  if(far>=0){
+   const q=stones[far];let partner=null,dist=Infinity;
+   for(let i=0;i<stones.length;i++){
+    if(i===far)continue;
+    const g=stones[i],dd=(g.x-q.x)**2+(g.y-q.y)**2;
+    if(dd<dist){dist=dd;partner=g}
+   }
+   if(partner){mergeGem(partner,q.n,q.h??q.n);stones.splice(far,1)}
+  }
+ }
+ stones.push({x,y,n,h});
+}
 function harm(e,damage,color){
  if(!e||e.hp<=0)return false;e.hp-=damage;e.flash=.13;
  if(isBoss(e.k)&&hitText.length<12){hitText.push({x:e.x+4,y:e.y-15,t:.46,d:Math.round(damage),color})}
