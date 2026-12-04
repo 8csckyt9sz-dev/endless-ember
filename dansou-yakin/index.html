@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1115">
+<title>断層夜勤｜夜間復旧班</title>
+<link rel="preload" as="image" href="crew-cover.webp">
+<style>
+:root{color-scheme:dark;--coal:#0b1115;--fog:#a9b7ba;--chalk:#f0ebe0;--amber:#e4ab68;--line:#60707852;font-family:-apple-system,BlinkMacSystemFont,"Yu Gothic",Meiryo,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--coal);color:var(--chalk);overscroll-behavior:none}
+button{appearance:none;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+[hidden]{display:none!important}
+#landing{min-height:100svh;max-width:1400px;margin:auto}
+.cover{position:relative;min-height:min(62svh,640px);display:flex;flex-direction:column;justify-content:space-between;isolation:isolate;overflow:hidden;padding:clamp(21px,5vw,68px) clamp(18px,7vw,104px) 28px;border-bottom:1px solid #b894654d}
+.cover>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 36%;z-index:-2}
+.cover:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#0b1115 0%,#0b1115e0 14%,#0b111545 49%,#070e13a8 100%),linear-gradient(90deg,#0b1115a8,transparent 65%)}
+.status-strip,.overline{font:800 10px/1.25 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.16em;color:#efc68f;display:flex;align-items:center;gap:10px}
+.status-strip{justify-content:space-between}.status-strip>span:last-child{border:1px solid #dbcba46b;background:#0d1418af;padding:5px 8px;color:#eddfc6}
+.status-strip i,.overline i{width:7px;height:7px;background:#f1bb65;display:inline-block;box-shadow:0 0 12px #ffad48;border-radius:1px}
+.intro{padding-top:32px;text-shadow:0 3px 20px #03070b}
+.intro h1{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-weight:900;font-size:clamp(52px,9.6vw,120px);line-height:.98;letter-spacing:.062em;margin:8px 0 10px;color:#fcf5e7}
+.intro p{font-size:clamp(13px,2.8vw,18px);margin:6px 0 0;color:#e6dfd3;font-weight:700;letter-spacing:.05em}
+.roster{padding:18px clamp(16px,7vw,104px) max(28px,env(safe-area-inset-bottom))}
+.roster-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:0 0 11px}
+.roster-head h2{font-size:clamp(18px,4.5vw,28px);letter-spacing:.11em;margin:5px 0 0}
+.roster-head span{font-size:10px;color:var(--fog);white-space:nowrap}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.card{--tone:#e4ab68;position:relative;display:flex;align-items:flex-end;aspect-ratio:4/4.6;min-height:113px;overflow:hidden;text-align:left;border:1px solid #526268;background:#162127;padding:0;isolation:isolate;max-height:290px}
+.card[data-id="shigure"]{--tone:#9dcedb}.card[data-id="io"]{--tone:#fea7a3}
+.card[aria-pressed="true"]{border-color:var(--tone);box-shadow:inset 0 0 0 1px var(--tone)}
+.card:first-child img{object-position:center 24%}.card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 32%;z-index:-2}
+.card:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#080e13 0%,#080e13b0 29%,transparent 72%)}
+.card-copy{min-width:0;padding:clamp(6px,1.8vw,13px);display:grid;gap:3px}
+.card-copy small{font:900 9px ui-monospace,monospace;letter-spacing:.13em;color:var(--tone)}.card-copy b{font-size:clamp(13px,3.7vw,23px);white-space:nowrap}
+.profile{min-height:106px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;margin-top:13px;padding:12px 0 0;border-top:1px solid var(--line)}
+.profile h3{margin:4px 0;font-size:clamp(16px,3.6vw,22px)}.profile p{margin:3px 0;font-size:12px;color:#d6dadd;line-height:1.55}
+.cta,.quiet{min-height:48px;padding:10px 16px;border-radius:3px;border:1px solid #5e6a71;background:#1a252b;font-weight:850}
+.cta{color:#161715;background:#e9b574;border:1px solid #fbd399;box-shadow:0 3px 0 #724e34;letter-spacing:.05em;white-space:nowrap}
+.fieldnotes{border-top:1px solid var(--line);margin-top:16px;padding-top:10px;color:var(--fog);font-size:11px;line-height:1.55}
+#field{position:fixed;inset:0;overflow:hidden;touch-action:none}
+#field canvas{width:100%;height:100%;display:block;touch-action:none;user-select:none}
+#hud{position:absolute;inset:max(10px,env(safe-area-inset-top)) 12px auto;pointer-events:none;display:grid;gap:6px}
+#hud-head{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;padding:7px 9px;background:#10191de8;border:1px solid #77888b70}
+.hud-k{font:800 9px/1.2 ui-monospace,monospace;color:var(--amber);letter-spacing:.09em;display:block;margin-bottom:3px}
+#hud-name{font-weight:900;font-size:14px;white-space:nowrap}#hud-time{font:900 21px/1 ui-monospace,monospace;letter-spacing:.06em}
+#hud-pause{justify-self:end;pointer-events:auto;min-width:44px;min-height:41px;border:1px solid #8a969785;background:#253139;color:#f5f0e8;border-radius:3px}
+.hud-k+ b{line-height:1.15}#hud-pause span{display:inline-block;width:11px;height:13px;border-left:3px solid currentColor;border-right:3px solid currentColor}
+.gauge-area{display:grid;gap:4px;padding:3px 5px 6px;background:#0d171bd9}.gauge-row{display:grid;grid-template-columns:70px minmax(0,1fr) 50px;align-items:center;gap:5px;font:750 10px ui-monospace,monospace;color:#e5dfd4}.gauge-row output{text-align:right}
+meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;background:#344349}progress::-webkit-progress-bar{background:#344349}progress::-webkit-progress-value{background:#dba86c}#hud-xp::-webkit-progress-value{background:#9dd2bd}progress::-moz-progress-bar{background:#dba86c}#hud-xp::-moz-progress-bar{background:#9dd2bd}
+#hud-notice{justify-self:center;margin-top:4px;background:#102027ec;border:1px solid #b88e5e;color:#ffe2aa;font-size:12px;font-weight:850;padding:5px 9px}
+.field-tools{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));right:max(13px,env(safe-area-inset-right));display:flex;align-items:end;gap:10px;pointer-events:none}
+#skill{min-height:58px;min-width:105px;pointer-events:auto;border:1px solid #e2b47c;border-radius:4px;background:#19262deb;color:#ffddaa;padding:7px 12px}
+#skill:disabled{opacity:.67;border-color:#637980;color:#ccdade}#skill small,#skill b{display:block}#skill small{color:#b1c6ca;font-size:10px;margin-top:4px}
+#field-tip{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));max-width:53vw;color:#d5dad5;font-size:10px;letter-spacing:.04em;text-shadow:0 1px 5px #000;pointer-events:none}
+#dialog{position:absolute;inset:0;background:#071016cf;display:grid;place-items:center;padding:16px;overflow:auto;touch-action:pan-y}
+.panel{width:min(100%,460px);max-height:100%;overflow:auto;background:linear-gradient(165deg,#222d33,#121c24);padding:clamp(15px,4vw,28px);border:1px solid #8997939e;border-top:3px solid var(--amber);box-shadow:0 18px 70px #000a}
+.panel h2{font-size:clamp(22px,6vw,31px);margin:9px 0}.panel p{color:#cfdbdc;font-size:13px;line-height:1.6}
+.pick{width:100%;text-align:left;min-height:53px;margin:5px 0;background:#172329;border:1px solid #5e7077;color:#f7eee0;padding:8px 11px;border-radius:3px}
+.pick b,.pick small{display:block}.pick b{font-size:14px}.pick small{font-size:11px;color:#c2d0d3;line-height:1.4;margin-top:4px}
+.panel-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+@media(max-width:600px){.cover{min-height:44svh;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:19px}.cover>img{object-position:center 35%}.cards{gap:6px}.profile{gap:7px}.cta,.quiet{padding-inline:12px}}
+@media(max-width:350px){.profile{grid-template-columns:1fr}.profile .cta{justify-self:start}}
+@media(max-height:480px) and (orientation:landscape){.cover{min-height:83svh}.card{max-height:240px}}
+</style>
+</head>
+<body>
+<main id="landing">
+ <header class="cover">
+  <img src="crew-cover.webp" alt="" width="1280" height="850" fetchpriority="high">
+  <div class="status-strip"><span><i></i> &nbsp; 雨天出動 / NIGHT SHIFT</span><span>試作 v0.1</span></div>
+  <div class="intro"><div class="overline">夜間復旧班 / SURVIVAL</div><h1>断層夜勤</h1><p>道をつなげ。夜を越えろ。</p></div>
+ </header>
+ <section class="roster" aria-labelledby="crew-heading">
+  <div class="roster-head"><div><div class="overline"><i></i> 作業員名簿</div><h2 id="crew-heading">今夜の出動班</h2></div><span>1人を選んで出動</span></div>
+  <div class="cards" aria-label="キャラクター選択">
+   <button class="card" data-id="gantetsu" aria-pressed="true"><img src="gantetsu.webp" alt="" width="345" height="471"><span class="card-copy"><small>01 / 杭打ち</small><b>ガンテツ</b></span></button>
+   <button class="card" data-id="shigure" aria-pressed="false"><img src="shigure.webp" alt="" width="345" height="455"><span class="card-copy"><small>02 / 防護</small><b>シグレ</b></span></button>
+   <button class="card" data-id="io" aria-pressed="false"><img src="io.webp" alt="" width="345" height="458"><span class="card-copy"><small>03 / 誘導</small><b>イオ</b></span></button>
+  </div>
+  <div class="profile" aria-live="polite"><div><div class="overline" id="crew-role"></div><h3 id="crew-name"></h3><p id="crew-bio"></p><p id="crew-combo"></p></div><button id="deploy" class="cta">現場に出る →</button></div>
+  <p class="fieldnotes">ドラッグで移動。通常攻撃は自動、固有技は戦闘画面の右下。石を拾って技を育てる、夜間復旧班の試作版。</p>
+ </section>
+</main>
+<section id="field" hidden aria-label="夜間復旧班 戦闘画面">
+ <canvas id="world" aria-label="夜の市街地"></canvas>
+ <div id="hud">
+  <div id="hud-head"><div><span class="hud-k" id="hud-wave">第1波</span><b id="hud-name"></b></div><time id="hud-time">00:00</time><button id="hud-pause" aria-label="一時停止"><span aria-hidden="true"></span></button></div>
+  <div class="gauge-area">
+   <label class="gauge-row">体力<progress id="hud-hp" max="100" value="100"></progress><output id="hp-read">100</output></label>
+   <label class="gauge-row"><span id="hud-level">Lv. 1</span><progress id="hud-xp" max="100" value="0"></progress><output id="xp-read">0</output></label>
+  </div>
+  <div id="hud-notice" role="status" hidden></div>
+ </div>
+ <div id="field-tip">ドラッグで移動　・　攻撃は自動</div>
+ <div class="field-tools"><button id="skill"><b></b><small></small></button></div>
+ <div id="dialog" hidden><section class="panel" role="dialog" aria-modal="true" aria-label="作戦メニュー"></section></div>
+</section>
+<script src="art.js"></script>
+<script src="engine.js"></script>
+<script>
+(()=>{
+const $=s=>document.getElementById(s);
+const roles={
+ gantetsu:{name:'断層屋・ガンテツ',short:'ガンテツ',role:'01 / 杭打ち・制圧',bio:'重い槌と杭で敵の通り道をつぶす。',combo:'連携：杭を並べ、槌の衝撃を地面に通す。',skill:'地脈打ち'},
+ shigure:{name:'黒雨のシグレ',short:'シグレ',role:'02 / 防護・反撃',bio:'鉄傘で敵を払い、飛んでくる弾を受ける。',combo:'連携：受け止めた弾を、傘の一開きで刃の雨に変える。',skill:'弾雨返し'},
+ io:{name:'夜縫いのイオ',short:'イオ',role:'03 / 誘導・拘束',bio:'赤い糸を張り、敵を通したくない場所を作る。',combo:'連携：離れた支点を結んだ糸が、敵の足元を締め上げる。',skill:'締め糸'}
+};
+let selected='gantetsu',game=null,hud=null,layer='',beforePause=null;
+const landing=$('landing'),field=$('field'),canvas=$('world'),dialog=$('dialog'),panel=dialog.querySelector('.panel'),skill=$('skill');
+function select(id){
+ if(!roles[id])return;selected=id;const h=roles[id];
+ for(const b of document.querySelectorAll('.card'))b.setAttribute('aria-pressed',String(b.dataset.id===id));
+ $('crew-role').textContent=h.role;$('crew-name').textContent=h.name;$('crew-bio').textContent=h.bio;$('crew-combo').textContent=h.combo;
+ $('deploy').setAttribute('aria-label',h.short+'で現場に出る');
+}
+for(const b of document.querySelectorAll('.card'))b.onclick=()=>select(b.dataset.id);
+const time=t=>{t=Math.max(0,Math.floor(Number(t)||0));return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
+function onHud(s){
+ hud=s;$('hud-time').textContent=time(s.time);$('hud-wave').textContent='第'+s.wave+'波 / '+s.kills+'体';
+ $('hud-level').textContent='Lv. '+s.level;$('hud-hp').max=Math.max(1,s.maxHp||1);$('hud-hp').value=Math.max(0,s.hp||0);
+ $('hud-xp').max=Math.max(1,s.nextXp||1);$('hud-xp').value=Math.max(0,s.xp||0);
+ $('hp-read').textContent=Math.ceil(s.hp||0);$('xp-read').textContent=Math.floor(s.xp||0)+'/'+(s.nextXp||1);
+ const ready=s.ready===true||s.ready===0;skill.disabled=!ready;
+ skill.lastElementChild.textContent=ready?'発動 / SPACE':typeof s.ready==='number'?Math.ceil(s.ready)+' 秒':'再使用待ち';
+ $('hud-notice').hidden=!s.notice;
+ if(s.notice)$('hud-notice').textContent=s.notice;
+ if(s.time>8)$('field-tip').hidden=true;
+}
+function dialogStart(tag,title,copy=''){
+ dialog.hidden=false;panel.replaceChildren();const k=document.createElement('div');k.className='overline';k.textContent=tag;
+ const h=document.createElement('h2');h.textContent=title;panel.append(k,h);
+ if(copy){const p=document.createElement('p');p.textContent=copy;panel.append(p)}
+}
+function btn(title,callback,cls='quiet',where=panel){const b=document.createElement('button');b.className=cls;b.textContent=title;b.onclick=callback;where.append(b);return b}
+function actions(){const s=document.createElement('div');s.className='panel-actions';panel.append(s);return s}
+function closeDialog(){layer='';dialog.hidden=true}
+function onChoices(options){
+ layer='choice';dialogStart('技術習得 / UPGRADE','次の一手を選ぶ','選んだ技はその場で使える。');
+ for(const o of options){
+  const b=btn('',()=>{closeDialog();game?.choose(o.id)},'pick');
+  const title=document.createElement('b'),d=document.createElement('small');title.textContent=o.name;d.textContent=o.description;b.append(title,d);
+ }
+}
+function back(){
+ game?.stop();game=null;closeDialog();field.hidden=true;landing.hidden=false;document.body.style.overflow='';$('deploy').focus({preventScroll:true});
+}
+function onEnd(s){
+ layer='end';dialogStart('現場記録 / REPORT','今夜の作業終了','生存 '+time(s.time)+'　/　撃破 '+s.kills+'体　/　第'+s.wave+'波');
+ const a=actions();btn('同じ班員で再出動',start,'cta',a);btn('班員選択に戻る',back,'quiet',a);
+}
+function start(){
+ game?.stop();game=null;closeDialog();landing.hidden=true;field.hidden=false;document.body.style.overflow='hidden';
+ $('field-tip').hidden=false;$('hud-name').textContent=roles[selected].short;skill.firstElementChild.textContent=roles[selected].skill;
+ if(!window.CrewGame){layer='pause';dialogStart('読込エラー','ゲームを読み込めませんでした','一度ページを開き直してください。');btn('タイトルに戻る',back);return}
+ game=window.CrewGame.start({hero:selected,canvas,onHud,onChoices,onEnd});
+}
+function pause(){
+ if(layer||!game)return;game.pause();layer='pause';dialogStart('現場一時停止 / PAUSED','作業を中断');
+ const a=actions();btn('作業に戻る',()=>{closeDialog();game.resume()},'cta',a);btn('班員選択に戻る',back,'quiet',a);
+}
+$('deploy').onclick=start;$('hud-pause').onclick=pause;skill.onclick=()=>game?.skill();
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&game&&!layer)pause()});
+select(selected);
+})();
+</script>
+</body>
+</html>
