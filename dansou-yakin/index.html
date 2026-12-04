@@ -70,7 +70,7 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
 <main id="landing">
  <header class="cover">
   <img src="crew-cover.webp" alt="" width="1280" height="850" fetchpriority="high">
-  <div class="status-strip"><span><i></i> &nbsp; 雨天出動 / NIGHT SHIFT</span><span>試作 v0.1</span></div>
+  <div class="status-strip"><span><i></i> &nbsp; 雨天出動 / NIGHT SHIFT</span><span>試作 v0.2</span></div>
   <div class="intro"><div class="overline">夜間復旧班 / SURVIVAL</div><h1>断層夜勤</h1><p>道をつなげ。夜を越えろ。</p></div>
  </header>
  <section class="roster" aria-labelledby="crew-heading">
@@ -99,6 +99,7 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
  <div id="dialog" hidden><section class="panel" role="dialog" aria-modal="true" aria-label="作戦メニュー"></section></div>
 </section>
 <script src="art.js"></script>
+<script src="art-v02.js"></script>
 <script src="engine.js"></script>
 <script>
 (()=>{
@@ -108,7 +109,7 @@ const roles={
  shigure:{name:'黒雨のシグレ',short:'シグレ',role:'02 / 防護・反撃',bio:'鉄傘で敵を払い、飛んでくる弾を受ける。',combo:'連携：受け止めた弾を、傘の一開きで刃の雨に変える。',skill:'弾雨返し'},
  io:{name:'夜縫いのイオ',short:'イオ',role:'03 / 誘導・拘束',bio:'赤い糸を張り、敵を通したくない場所を作る。',combo:'連携：離れた支点を結んだ糸が、敵の足元を締め上げる。',skill:'締め糸'}
 };
-let selected='gantetsu',game=null,hud=null,layer='',beforePause=null;
+let selected='gantetsu',game=null,hud=null,layer='',starting=false;
 const landing=$('landing'),field=$('field'),canvas=$('world'),dialog=$('dialog'),panel=dialog.querySelector('.panel'),skill=$('skill');
 function select(id){
  if(!roles[id])return;selected=id;const h=roles[id];
@@ -151,7 +152,16 @@ function onEnd(s){
  layer='end';dialogStart('現場記録 / REPORT','今夜の作業終了','生存 '+time(s.time)+'　/　撃破 '+s.kills+'体　/　第'+s.wave+'波');
  const a=actions();btn('同じ班員で再出動',start,'cta',a);btn('班員選択に戻る',back,'quiet',a);
 }
-function start(){
+async function start(){
+ if(starting)return;
+ starting=true;
+ const button=$('deploy');
+ if(window.CrewArt?.ready){
+  button.disabled=true;button.textContent='現場を読込中…';
+  await Promise.race([window.CrewArt.ready,new Promise(resolve=>setTimeout(resolve,2500))]);
+  button.disabled=false;button.textContent='現場に出る →';
+ }
+ starting=false;
  game?.stop();game=null;closeDialog();landing.hidden=true;field.hidden=false;document.body.style.overflow='hidden';
  $('field-tip').hidden=false;$('hud-name').textContent=roles[selected].short;skill.firstElementChild.textContent=roles[selected].skill;
  if(!window.CrewGame){layer='pause';dialogStart('読込エラー','ゲームを読み込めませんでした','一度ページを開き直してください。');btn('タイトルに戻る',back);return}
