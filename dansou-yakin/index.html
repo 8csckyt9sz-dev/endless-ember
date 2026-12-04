@@ -60,7 +60,7 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
 .panel h2{font-size:clamp(22px,6vw,31px);margin:9px 0}.panel p{color:#cfdbdc;font-size:13px;line-height:1.6}
 .pick{width:100%;text-align:left;min-height:53px;margin:5px 0;background:#172329;border:1px solid #5e7077;color:#f7eee0;padding:8px 11px;border-radius:3px}
 .pick b,.pick small{display:block}.pick b{font-size:14px}.pick small{font-size:11px;color:#c2d0d3;line-height:1.4;margin-top:4px}
-.panel-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+#boss-status{background:#321c1de9;border:1px solid #b56855;color:#ffe0ce;padding:5px 8px;font-size:11px;font-weight:850}#boss-health{display:block;margin-top:5px}#boss-health::-webkit-progress-value{background:#e97c5f}#boss-health::-moz-progress-bar{background:#e97c5f}.panel-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
 @media(max-width:600px){.cover{min-height:44svh;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:19px}.cover>img{object-position:center 35%}.cards{gap:6px}.profile{gap:7px}.cta,.quiet{padding-inline:12px}}
 @media(max-width:350px){.profile{grid-template-columns:1fr}.profile .cta{justify-self:start}}
 @media(max-height:480px) and (orientation:landscape){.cover{min-height:83svh}.card{max-height:240px}}
@@ -70,7 +70,7 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
 <main id="landing">
  <header class="cover">
   <img src="crew-cover.webp" alt="" width="1280" height="850" fetchpriority="high">
-  <div class="status-strip"><span><i></i> &nbsp; 雨天出動 / NIGHT SHIFT</span><span>試作 v0.8</span></div>
+  <div class="status-strip"><span><i></i> &nbsp; 雨天出動 / NIGHT SHIFT</span><span>試作 v0.9</span></div>
   <div class="intro"><div class="overline">夜間復旧班 / SURVIVAL</div><h1>断層夜勤</h1><p>道をつなげ。夜を越えろ。</p></div>
  </header>
  <section class="roster" aria-labelledby="crew-heading">
@@ -92,6 +92,7 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
    <label class="gauge-row">体力<progress id="hud-hp" max="100" value="100"></progress><output id="hp-read">100</output></label>
    <label class="gauge-row"><span id="hud-level">Lv. 1</span><progress id="hud-xp" max="100" value="0"></progress><output id="xp-read">0</output></label>
   </div>
+  <div id="boss-status" hidden>断層の巨塊<progress id="boss-health" aria-label="ボスの体力"></progress></div>
   <div id="hud-notice" role="status" hidden></div>
  </div>
  <div id="field-tip">ドラッグで移動　・　攻撃は自動</div>
@@ -101,7 +102,7 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
 <script src="art.js"></script>
 <script src="art-v02.js"></script>
 <script src="fx-v03.js"></script>
-<script src="engine-v08.js"></script>
+<script src="engine-v09.js"></script>
 <script>
 (()=>{
 const $=s=>document.getElementById(s);
@@ -121,7 +122,9 @@ function select(id){
 for(const b of document.querySelectorAll('.card'))b.onclick=()=>select(b.dataset.id);
 const time=t=>{t=Math.max(0,Math.floor(Number(t)||0));return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
 function onHud(s){
- hud=s;$('hud-time').textContent=time(s.time);$('hud-wave').textContent='第'+s.wave+'波 / '+s.kills+'体';
+ hud=s;$('hud-time').textContent=time(s.time);$('hud-wave').textContent='第'+s.wave+'波 '+s.formation+' / '+s.kills+'体';
+ $('boss-status').hidden=!s.boss;
+ if(s.boss){$('boss-health').max=s.boss.maxHp;$('boss-health').value=s.boss.hp;}
  $('hud-level').textContent='Lv. '+s.level;$('hud-hp').max=Math.max(1,s.maxHp||1);$('hud-hp').value=Math.max(0,s.hp||0);
  $('hud-xp').max=Math.max(1,s.nextXp||1);$('hud-xp').value=Math.max(0,s.xp||0);
  $('hp-read').textContent=Math.ceil(s.hp||0);$('xp-read').textContent=Math.floor(s.xp||0)+'/'+(s.nextXp||1);
