@@ -60,7 +60,7 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
 .panel h2{font-size:clamp(22px,6vw,31px);margin:9px 0}.panel p{color:#cfdbdc;font-size:13px;line-height:1.6}
 .pick{width:100%;text-align:left;min-height:53px;margin:5px 0;background:#172329;border:1px solid #5e7077;color:#f7eee0;padding:8px 11px;border-radius:3px}
 .pick b,.pick small{display:block}.pick b{font-size:14px}.pick small{font-size:11px;color:#c2d0d3;line-height:1.4;margin-top:4px}
-.panel-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+.gear-label{color:#ffe0b8;font-size:11px;font-weight:800;margin:10px 0 2px;letter-spacing:.07em}.pick.gear{border-left:3px solid #d79e67;background:#272825}.panel-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
 @media(max-width:600px){.cover{min-height:44svh;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:19px}.cover>img{object-position:center 35%}.cards{gap:6px}.profile{gap:7px}.cta,.quiet{padding-inline:12px}}
 @media(max-width:350px){.profile{grid-template-columns:1fr}.profile .cta{justify-self:start}}
 @media(max-height:480px) and (orientation:landscape){.cover{min-height:83svh}.card{max-height:240px}}
@@ -70,7 +70,7 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
 <main id="landing">
  <header class="cover">
   <img src="crew-cover.webp" alt="" width="1280" height="850" fetchpriority="high">
-  <div class="status-strip"><span><i></i> &nbsp; 雨天出動 / NIGHT SHIFT</span><span>試作 v0.3</span></div>
+  <div class="status-strip"><span><i></i> &nbsp; 雨天出動 / NIGHT SHIFT</span><span>試作 v0.4</span></div>
   <div class="intro"><div class="overline">夜間復旧班 / SURVIVAL</div><h1>断層夜勤</h1><p>道をつなげ。夜を越えろ。</p></div>
  </header>
  <section class="roster" aria-labelledby="crew-heading">
@@ -101,12 +101,12 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
 <script src="art.js"></script>
 <script src="art-v02.js"></script>
 <script src="fx-v03.js"></script>
-<script src="engine-v03.js"></script>
+<script src="engine-v04.js"></script>
 <script>
 (()=>{
 const $=s=>document.getElementById(s);
 const roles={
- gantetsu:{name:'断層屋・ガンテツ',short:'ガンテツ',role:'01 / 杭打ち・制圧',bio:'重い槌と杭で敵の通り道をつぶす。',combo:'連携：杭を並べ、槌の衝撃を地面に通す。',skill:'地脈打ち'},
+ gantetsu:{name:'断層屋・ガンテツ',short:'ガンテツ',role:'01 / 杭打ち・制圧',bio:'重い槌と杭で敵の通り道をつぶす。レベルアップで鉄杭・スコップ・ブレーカーを習得。',combo:'連携：杭を並べ、槌の衝撃を地面に通す。',skill:'地脈打ち'},
  shigure:{name:'黒雨のシグレ',short:'シグレ',role:'02 / 防護・反撃',bio:'鉄傘で敵を払い、飛んでくる弾を受ける。',combo:'連携：受け止めた弾を、傘の一開きで刃の雨に変える。',skill:'弾雨返し'},
  io:{name:'夜縫いのイオ',short:'イオ',role:'03 / 誘導・拘束',bio:'赤い糸を張り、敵を通したくない場所を作る。',combo:'連携：離れた支点を結んだ糸が、敵の足元を締め上げる。',skill:'締め糸'}
 };
@@ -141,8 +141,10 @@ function actions(){const s=document.createElement('div');s.className='panel-acti
 function closeDialog(){layer='';dialog.hidden=true}
 function onChoices(options){
  layer='choice';dialogStart('技術習得 / UPGRADE','次の一手を選ぶ','選んだ技はその場で使える。');
+ let gearHeading=false;
  for(const o of options){
-  const b=btn('',()=>{closeDialog();game?.choose(o.id)},'pick');
+  if(o.group==='gear'&&!gearHeading){const label=document.createElement('div');label.className='gear-label';label.textContent='ガンテツ専用装備';panel.append(label);gearHeading=true}
+  const b=btn('',()=>{closeDialog();game?.choose(o.id)},o.group==='gear'?'pick gear':'pick');
   const title=document.createElement('b'),d=document.createElement('small');title.textContent=o.name;d.textContent=o.description;b.append(title,d);
  }
 }
