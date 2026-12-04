@@ -60,7 +60,7 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
 .panel h2{font-size:clamp(22px,6vw,31px);margin:9px 0}.panel p{color:#cfdbdc;font-size:13px;line-height:1.6}
 .pick{width:100%;text-align:left;min-height:53px;margin:5px 0;background:#172329;border:1px solid #5e7077;color:#f7eee0;padding:8px 11px;border-radius:3px}
 .pick b,.pick small{display:block}.pick b{font-size:14px}.pick small{font-size:11px;color:#c2d0d3;line-height:1.4;margin-top:4px}
-#boss-status{background:#321c1de9;border:1px solid #b56855;color:#ffe0ce;padding:5px 8px;font-size:11px;font-weight:850}#boss-health{display:block;margin-top:5px}#boss-health::-webkit-progress-value{background:#e97c5f}#boss-health::-moz-progress-bar{background:#e97c5f}.panel-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+#boss-status{background:#321c1de9;border:1px solid #b56855;color:#ffe0ce;padding:5px 8px;font-size:11px;font-weight:850}#boss-health{display:block;margin-top:5px}#boss-health::-webkit-progress-value{background:#e97c5f}#boss-health::-moz-progress-bar{background:#e97c5f}#save-panel{margin:12px 0 0;padding:10px;border:1px solid #a78b6c;background:#1b262b;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px}#save-detail,#save-note{font-size:12px;color:#e9d4b9}#save-note{margin:8px 0}.panel-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
 @media(max-width:600px){.cover{min-height:44svh;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:19px}.cover>img{object-position:center 35%}.cards{gap:6px}.profile{gap:7px}.cta,.quiet{padding-inline:12px}}
 @media(max-width:350px){.profile{grid-template-columns:1fr}.profile .cta{justify-self:start}}
 @media(max-height:480px) and (orientation:landscape){.cover{min-height:83svh}.card{max-height:240px}}
@@ -70,7 +70,7 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
 <main id="landing">
  <header class="cover">
   <img src="crew-cover.webp" alt="" width="1280" height="850" fetchpriority="high">
-  <div class="status-strip"><span><i></i> &nbsp; 雨天出動 / NIGHT SHIFT</span><span>試作 v0.9</span></div>
+  <div class="status-strip"><span><i></i> &nbsp; 雨天出動 / NIGHT SHIFT</span><span>試作 v0.10</span></div>
   <div class="intro"><div class="overline">夜間復旧班 / SURVIVAL</div><h1>断層夜勤</h1><p>道をつなげ。夜を越えろ。</p></div>
  </header>
  <section class="roster" aria-labelledby="crew-heading">
@@ -81,6 +81,8 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
    <button class="card" data-id="io" aria-pressed="false"><img src="io.webp" alt="" width="345" height="458"><span class="card-copy"><small>03 / 誘導</small><b>イオ</b></span></button>
   </div>
   <div class="profile" aria-live="polite"><div><div class="overline" id="crew-role"></div><h3 id="crew-name"></h3><p id="crew-bio"></p><p id="crew-combo"></p></div><button id="deploy" class="cta">現場に出る →</button></div>
+  <div id="save-panel" hidden><div id="save-detail"></div><button id="continue" class="cta" type="button">続きから →</button></div>
+  <p id="save-note" hidden>このブラウザでは途中データを保存できません。</p>
   <p class="fieldnotes">ドラッグで移動。通常攻撃は自動、固有技は戦闘画面の右下。石を拾って技を育てる、夜間復旧班の試作版。</p>
  </section>
 </main>
@@ -102,7 +104,7 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
 <script src="art.js"></script>
 <script src="art-v02.js"></script>
 <script src="fx-v03.js"></script>
-<script src="engine-v09.js"></script>
+<script src="engine-v10.js"></script>
 <script>
 (()=>{
 const $=s=>document.getElementById(s);
@@ -111,7 +113,29 @@ const roles={
  shigure:{name:'黒雨のシグレ',short:'シグレ',role:'02 / 防護・反撃',bio:'鉄傘で敵を払い、飛んでくる弾を受ける。',combo:'連携：受け止めた弾を、傘の一開きで刃の雨に変える。',skill:'弾雨返し'},
  io:{name:'夜縫いのイオ',short:'イオ',role:'03 / 誘導・拘束',bio:'赤い糸を張り、敵を通したくない場所を作る。',combo:'連携：離れた支点を結んだ糸が、敵の足元を締め上げる。',skill:'締め糸'}
 };
-let selected='gantetsu',game=null,hud=null,layer='',starting=false;
+let selected='gantetsu',game=null,hud=null,layer='',starting=false,lastSave=-Infinity;
+const saveKey='dansou-yakin-run-v1';
+function readSave(){
+ try{
+  const s=JSON.parse(localStorage.getItem(saveKey)||'null');
+  return s?.v===1&&Object.hasOwn(roles,s.hero)&&s.p?.hp>0&&Number.isFinite(s.t)&&Number.isFinite(s.level)&&Number.isFinite(s.wave)?s:null;
+ }catch{return null;}
+}
+function persist(){
+ const s=game?.snapshot();
+ if(!s)return false;
+ try{localStorage.setItem(saveKey,JSON.stringify(s));lastSave=s.t;$('save-note').hidden=true;return true;}
+ catch{$('save-note').hidden=false;return false;}
+}
+function clearSave(){
+ try{localStorage.removeItem(saveKey);}catch{}
+}
+function displaySave(){
+ const s=readSave();$('save-panel').hidden=!s;
+ if(s)$('save-detail').textContent=roles[s.hero].short+' ・ 第'+s.wave+'波 ・ Lv. '+s.level+' ・ '+time(s.t);
+ $('deploy').textContent=s?'新しく出動 →':'現場に出る →';
+}
+
 const landing=$('landing'),field=$('field'),canvas=$('world'),dialog=$('dialog'),panel=dialog.querySelector('.panel'),skill=$('skill');
 function select(id){
  if(!roles[id])return;selected=id;const h=roles[id];
@@ -133,6 +157,7 @@ function onHud(s){
  $('hud-notice').hidden=!s.notice;
  if(s.notice)$('hud-notice').textContent=s.notice;
  if(s.time>8)$('field-tip').hidden=true;
+ if(s.time-lastSave>=2)persist();
 }
 function dialogStart(tag,title,copy=''){
  dialog.hidden=false;panel.replaceChildren();const k=document.createElement('div');k.className='overline';k.textContent=tag;
@@ -145,39 +170,50 @@ function closeDialog(){layer='';dialog.hidden=true}
 function onChoices(options){
  layer='choice';dialogStart('技術習得 / UPGRADE','次の一手を選ぶ','15種類からランダムに出た3つのうち、1つを習得。');
  for(const o of options){
-  const b=btn('',()=>{closeDialog();game?.choose(o.id)},'pick');
+  const b=btn('',()=>{closeDialog();game?.choose(o.id);persist()},'pick');
   const title=document.createElement('b'),d=document.createElement('small');title.textContent=o.name;d.textContent=o.description;b.append(title,d);
  }
 }
 function back(){
- game?.stop();game=null;closeDialog();field.hidden=true;landing.hidden=false;document.body.style.overflow='';$('deploy').focus({preventScroll:true});
+ game?.stop();game=null;closeDialog();field.hidden=true;landing.hidden=false;document.body.style.overflow='';displaySave();$(readSave()?'continue':'deploy').focus({preventScroll:true});
 }
 function onEnd(s){
+ clearSave();
  layer='end';dialogStart('現場記録 / REPORT','今夜の作業終了','生存 '+time(s.time)+'　/　撃破 '+s.kills+'体　/　第'+s.wave+'波');
- const a=actions();btn('同じ班員で再出動',start,'cta',a);btn('班員選択に戻る',back,'quiet',a);
+ const a=actions();btn('同じ班員で再出動',()=>start(),'cta',a);btn('班員選択に戻る',back,'quiet',a);
 }
-async function start(){
+async function start(saved=null){
  if(starting)return;
+ const chosen=saved?saved.hero:selected;
+ if(saved)select(chosen);
  starting=true;
  const button=$('deploy');
  if(window.CrewArt?.ready){
-  button.disabled=true;button.textContent='現場を読込中…';
+  button.disabled=true;$('continue').disabled=true;button.textContent='現場を読込中…';
   await Promise.race([window.CrewArt.ready,new Promise(resolve=>setTimeout(resolve,2500))]);
-  button.disabled=false;button.textContent='現場に出る →';
+  button.disabled=false;$('continue').disabled=false;displaySave();
  }
- starting=false;
+ starting=false;select(chosen);
  game?.stop();game=null;closeDialog();landing.hidden=true;field.hidden=false;document.body.style.overflow='hidden';
  $('field-tip').hidden=false;$('hud-name').textContent=roles[selected].short;skill.firstElementChild.textContent=roles[selected].skill;
  if(!window.CrewGame){layer='pause';dialogStart('読込エラー','ゲームを読み込めませんでした','一度ページを開き直してください。');btn('タイトルに戻る',back);return}
- game=window.CrewGame.start({hero:selected,canvas,onHud,onChoices,onEnd});
+ lastSave=-Infinity;
+ game=window.CrewGame.start({hero:selected,restore:saved,canvas,onHud,onChoices,onEnd});
+ persist();
 }
 function pause(){
  if(layer||!game)return;game.pause();layer='pause';dialogStart('現場一時停止 / PAUSED','作業を中断');
- const a=actions();btn('作業に戻る',()=>{closeDialog();game.resume()},'cta',a);btn('班員選択に戻る',back,'quiet',a);
+ const ok=persist();
+ const label=document.createElement('p');label.textContent=ok?'ここまで自動保存したで。':'保存できません。このままなら作業に戻れます。';panel.append(label);
+ const a=actions();btn('作業に戻る',()=>{closeDialog();game.resume()},'cta',a);
+ btn('保存してタイトルへ',()=>{if(persist())back();else label.textContent='保存できません。作業に戻ってください。'},'quiet',a);
 }
-$('deploy').onclick=start;$('hud-pause').onclick=pause;skill.onclick=()=>game?.skill();
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&game&&!layer)pause()});
-select(selected);
+$('deploy').onclick=()=>{if(!readSave()||confirm('新しく始めると、今の途中データは上書きされます。始めますか？'))start()};
+$('continue').onclick=()=>{const s=readSave();if(s)start(s);else displaySave()};
+$('hud-pause').onclick=pause;skill.onclick=()=>{if(game?.skill())persist()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&game){persist();if(!layer)pause()}});
+window.addEventListener('pagehide',()=>{if(game){persist();if(!layer)pause()}});
+select(selected);displaySave();
 })();
 </script>
 </body>
