@@ -1,0 +1,285 @@
+"use strict";
+const $=id=>document.getElementById(id), W=33,H=25, S=48, CX=5,CY=4, KEY="lantern-bazaar-v1", BEST="lantern-bazaar-best-v1";
+const dirs=[[0,-1],[1,0],[0,1],[-1,0]], distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+const itemNames={bread:"焼きパン",tonic:"薬草茶",salt:"閃光塩",steel:"研ぎ石"};
+const itemInfo={bread:"満腹度を45回復",tonic:"体力を12回復",salt:"近くの敵を3手止める",steel:"攻撃力が1上がる"};
+const species=[
+ {kind:"moth",name:"火吸い蛾",hp:5,power:2,range:6,color:"#cf833f"},
+ {kind:"mire",name:"翡翠ぬめり",hp:8,power:2,range:4,color:"#438d6c"},
+ {kind:"watch",name:"欠け磁器の番人",hp:13,power:4,range:5,color:"#86a9b8"},
+ {kind:"fang",name:"錆牙こそ泥",hp:9,power:3,range:7,color:"#af696c"}];
+const coord=(x,y)=>y*W+x, eq=(a,b)=>a.x===b.x&&a.y===b.y;
+let g, mode="title", fx=null, lastHeld=0;
+function seed(){return ((Math.random()*0xffffffff)>>>0)||1}
+function rng(s){return ()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return (s>>>0)/4294967296}}
+const rand=(r,a,b)=>a+Math.floor(r()*(b-a+1));
+function get(k){try{return localStorage.getItem(k)}catch{return null}}
+function put(k,v){try{localStorage.setItem(k,v)}catch{}}
+function clear(k){try{localStorage.removeItem(k)}catch{}}
+function save(){if(g&&g.hp>0)put(KEY,JSON.stringify(g))}
+function load(){try{const saved=JSON.parse(get(KEY));return saved?.cells?.length===W*H&&saved?.seen?.length===W*H&&saved.hp>0?saved:null}catch{return null}}
+function record(){try{return JSON.parse(get(BEST))||{depth:0,gold:0}}catch{return{depth:0,gold:0}}}
+function updateRecord(){const b=record();put(BEST,JSON.stringify({depth:Math.max(b.depth,g.depth),gold:Math.max(b.gold,g.gold)}))}
+function addLog(msg){g.logs.push(msg);g.logs=g.logs.slice(-2)}
+function walkable(x,y){return x>=0&&y>=0&&x<W&&y<H&&g.cells[coord(x,y)]}
+function enemyAt(x,y){return g.enemies.find(e=>e.hp>0&&e.x===x&&e.y===y)}
+function player(){return{x:g.x,y:g.y}}
+function carveFloor(d, inherited, levelSeed){
+ const r=rng(levelSeed), cells=Array(W*H).fill(0), rooms=[];
+ const carve=(x,y,v)=>{if(x>0&&y>0&&x<W-1&&y<H-1)cells[coord(x,y)]=Math.max(v,cells[coord(x,y)])};
+ const hall=(a,b)=>{let x=a.x,y=a.y;const goX=()=>{while(x!==b.x){x+=Math.sign(b.x-x);carve(x,y,1)}};const goY=()=>{while(y!==b.y){y+=Math.sign(b.y-y);carve(x,y,1)}};if(r()<.5){goX();goY()}else{goY();goX()}};
+ for(let attempt=0;attempt<260&&rooms.length<10;attempt++){
+  const w=rand(r,4,8),h=rand(r,4,7),x=rand(r,2,W-w-2),y=rand(r,2,H-h-2);
+  if(rooms.some(o=>x<=o.x+o.w&&x+w>=o.x&&y<=o.y+o.h&&y+h>=o.y))continue;
+  const c={x:x+(w>>1),y:y+(h>>1)};
+  for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++)carve(xx,yy,2);
+  if(rooms.length){const near=[...rooms].sort((a,b)=>distance(c,a.c)-distance(c,b.c))[0];hall(near.c,c)}
+  rooms.push({x,y,w,h,c});
+ }
+ if(rooms.length>3)for(let i=0;i<2;i++){const a=rooms[rand(r,0,rooms.length-1)].c,b=rooms[rand(r,0,rooms.length-1)].c;if(distance(a,b)<17)hall(a,b)}
+ const home=rooms[0].c, stairs=rooms.map(a=>a.c).sort((a,b)=>distance(home,b)-distance(home,a))[0], enemies=[], loot=[];
+ const occupied=new Set([coord(home.x,home.y),coord(stairs.x,stairs.y)]);
+ function free(requireFar){
+  for(let j=0;j<350;j++){const x=rand(r,1,W-2),y=rand(r,1,H-2);if(cells[coord(x,y)]!==2||occupied.has(coord(x,y))||(requireFar&&distance({x,y},home)<7))continue;occupied.add(coord(x,y));return{x,y}}
+  return null;
+ }
+ for(let i=0;i<Math.min(8+Math.floor(d*.8),26);i++){const p=free(true);if(!p)break;const type=species[rand(r,0,d===1?1:d===2?2:3)];enemies.push({...type,...p,hp:type.hp+Math.floor((d-1)*.8),power:type.power+Math.floor((d-1)/3),stun:0})}
+ // At least one food item on each floor; the remaining pickups are randomized.
+ for(const type of ["bread","tonic","gold","gold","gold",d%3===0?"steel":"salt",r()<.45?"bread":"gold"]){const p=free(false);if(p)loot.push({...p,type,amount:type==="gold"?rand(r,7,17)+2*d:1})}
+ g={...inherited,depth:d,x:home.x,y:home.y,cells,seen:Array(W*H).fill(0),stairs,enemies,loot,seed:levelSeed,logs:[]};
+ addLog("地下"+d+"階に足を踏み入れた。");
+}
+function start(levelSeed=seed()){
+ carveFloor(1,{hp:24,maxHp:24,food:100,gold:0,attack:4,turn:0,bag:{bread:1,tonic:1,salt:0,steel:0},face:[0,1]},levelSeed);
+ mode="play";closeDialog();render();save();
+}
+function los(x,y){
+ let a=g.x,b=g.y,dx=Math.abs(x-a),sx=a<x?1:-1,dy=-Math.abs(y-b),sy=b<y?1:-1,err=dx+dy;
+ while(a!==x||b!==y){const twice=2*err;if(twice>=dy){err+=dy;a+=sx}if(twice<=dx){err+=dx;b+=sy}if((a!==x||b!==y)&&!walkable(a,b))return false}
+ return true;
+}
+function visible(x,y){return ((g.x-x)**2+(g.y-y)**2)<=25&&los(x,y)}
+function reveal(){
+ for(let y=Math.max(0,g.y-5);y<=Math.min(H-1,g.y+5);y++)for(let x=Math.max(0,g.x-5);x<=Math.min(W-1,g.x+5);x++)if(visible(x,y))g.seen[coord(x,y)]=1;
+}
+function smack(e){const damage=g.attack+(g.turn%4===3?2:0);e.hp-=damage;fx={x:e.x,y:e.y};
+ if(e.hp<=0){const reward=2+Math.floor(g.depth/2);g.gold+=reward;addLog(e.name+"を倒した。+"+reward+" G")}
+ else addLog(e.name+"に "+damage+" ダメージ。");
+}
+function pick(){
+ const i=g.loot.findIndex(p=>eq(p,player()));if(i<0)return;
+ const l=g.loot[i];g.loot.splice(i,1);
+ if(l.type==="gold"){g.gold+=l.amount;addLog(l.amount+" Gを拾った。")}
+ else{g.bag[l.type]++;addLog(itemNames[l.type]+"を拾った。")}
+}
+function enemyTurns(){
+ let hurt=0,last="";
+ const dist=Array(W*H).fill(Infinity), queue=[player()];dist[coord(g.x,g.y)]=0;
+ for(let i=0;i<queue.length;i++){
+  const p=queue[i], at=dist[coord(p.x,p.y)];
+  if(at>=10)continue;
+  for(const [dx,dy] of dirs){const x=p.x+dx,y=p.y+dy;if(walkable(x,y)&&dist[coord(x,y)]>at+1){dist[coord(x,y)]=at+1;queue.push({x,y})}}
+ }
+ for(const e of g.enemies){
+  if(e.hp<=0)continue;
+  if(e.stun>0){e.stun--;continue}
+  const d=dist[coord(e.x,e.y)];
+  if(d===1){hurt+=e.power;last=e.name;continue}
+  if(d>e.range)continue;
+  const order=(g.turn+e.x+e.y)%4;
+  for(let j=0;j<4;j++){const [dx,dy]=dirs[(order+j)%4],x=e.x+dx,y=e.y+dy;
+   if(walkable(x,y)&&dist[coord(x,y)]<d&&!enemyAt(x,y)&&!(x===g.x&&y===g.y)){e.x=x;e.y=y;break}
+  }
+ }
+ if(hurt){g.hp=Math.max(0,g.hp-hurt);addLog(last+(hurt>4?"たち":"")+"の攻撃。体力 −"+hurt)}
+ return hurt;
+}
+function advance(){
+ g.turn++;g.food=Math.max(0,g.food-1);
+ const hurt=enemyTurns();
+ if(g.food===0&&g.turn%2===0){g.hp=Math.max(0,g.hp-1);addLog("空腹で体力が削られた。パンを食べよう。")}
+ if(!hurt&&g.hp>0&&g.food>=40&&g.turn%8===0)g.hp=Math.min(g.hp+1,g.maxHp);
+ updateRecord();
+ if(g.hp<=0){clear(KEY);mode="dead";render();showDeath();return}
+ render();save();
+}
+function move(dx,dy){
+ if(mode!=="play")return false;
+ const x=g.x+dx,y=g.y+dy;g.face=[dx,dy];
+ if(!walkable(x,y)){render();return false}
+ const e=enemyAt(x,y);
+ if(e)smack(e);else{g.x=x;g.y=y;pick();if(eq(g.stairs,player()))addLog("階段を見つけた。下りると次の階へ。");}
+ advance();return true;
+}
+function attack(){
+ if(mode!=="play")return;
+ const e=enemyAt(g.x+g.face[0],g.y+g.face[1])||g.enemies.find(e=>e.hp>0&&distance(e,player())===1);
+ if(e)smack(e);else{fx={x:g.x+g.face[0],y:g.y+g.face[1]};addLog("空を斬った。")}
+ advance();
+}
+function wait(){if(mode==="play"){addLog("ランタンをかざして、ひと呼吸。");advance()}}
+function descend(){
+ if(mode!=="play"||!eq(g.stairs,player()))return false;
+ const d=g.depth+1, bonus=d%3===0;
+ const inherited={hp:Math.min(g.hp+3,g.maxHp)+(bonus?3:0),maxHp:g.maxHp+(bonus?3:0),food:g.food,gold:g.gold,attack:g.attack+(bonus?1:0),turn:g.turn+1,bag:g.bag,face:[0,1]};
+ const next=((g.seed+0x9e3779b9)>>>0)||1;
+ carveFloor(d,inherited,next);
+ if(bonus)addLog("商人の腕が上がった。最大体力 +3 / 攻撃 +1");
+ updateRecord();render();save();return true;
+}
+function consume(type){
+ if(mode!=="bag"||!g.bag[type])return;
+ if((type==="bread"&&g.food===100)||(type==="tonic"&&g.hp===g.maxHp))return;
+ g.bag[type]--;mode="play";closeDialog();
+ if(type==="bread"){g.food=Math.min(g.food+45,100);addLog("焼きパンを食べた。")}
+ if(type==="tonic"){g.hp=Math.min(g.hp+12,g.maxHp);addLog("薬草茶を飲んだ。")}
+ if(type==="steel"){g.attack++;addLog("刃を研いだ。攻撃 +1")}
+ if(type==="salt"){for(const e of g.enemies)if(distance(e,player())<=4)e.stun=4;addLog("閃光塩を投げた。近くの敵がひるんだ。")}
+ advance();
+}
+
+const view=$("view"), c=view.getContext("2d"), map=$("map"), m=map.getContext("2d");
+function rect(ctx,x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+function poly(points,color){c.beginPath();c.moveTo(points[0][0],points[0][1]);for(const p of points.slice(1))c.lineTo(p[0],p[1]);c.closePath();c.fillStyle=color;c.fill()}
+function ellipse(x,y,rx,ry,color){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill()}
+function sprite(x,y,kind,glow=false){
+ const rs=(a,b,w,h,color)=>rect(c,x+a,y+b,w,h,color);
+ const ps=(p,color)=>poly(p.map(([a,b])=>[x+a,y+b]),color);
+ ellipse(x+24,y+38,16,5,"#071310b8");
+ if(kind==="hero"){
+  const flip=g.face[0]<0;
+  if(flip){c.save();c.translate(x*2+48,0);c.scale(-1,1)}
+  ps([[8,23],[14,17],[19,21],[21,34],[16,37],[6,32]],"#784e30");rs(9,23,7,2,"#cea266");rs(10,26,3,8,"#b17d49");
+  ps([[16,20],[30,20],[32,34],[35,41],[24,40],[17,43],[10,40],[15,33]],"#214d39");
+  ps([[20,21],[27,22],[26,36],[30,41],[20,40],[15,43],[18,33]],"#4f7955");
+  rs(17,39,6,3,"#20221e");rs(27,39,6,3,"#20221e");
+  ps([[21,14],[31,14],[30,22],[24,25],[20,20]],"#d9a779");rs(27,17,3,2,"#373329");
+  ps([[15,14],[19,12],[21,6],[28,5],[32,12],[36,14],[30,17],[19,16]],"#a4683d");rs(20,11,10,2,"#dfb371");
+  ps([[26,23],[33,22],[36,28],[30,28],[27,34],[23,31]],"#bb8844");
+  ps([[9,33],[2,35],[0,33],[3,30],[11,29],[14,29],[15,31]],"#b7cbad");rs(11,28,2,6,"#bf9455");
+  rs(36,26,5,2,"#9e672f");rs(34,28,9,9,"#885330");rs(36,29,5,6,"#ffca64");rs(38,30,2,4,"#fff1a2");
+  if(flip)c.restore();return
+ }
+ if(kind==="moth"){
+  ps([[23,19],[14,11],[3,11],[7,23],[11,33],[20,31],[24,25],[29,31],[37,33],[41,23],[45,10],[34,12],[25,18]],"#844329");
+  ps([[21,21],[13,15],[8,14],[15,27],[20,27],[27,22],[35,15],[40,14],[34,27],[28,28]],"#d99c48");
+  ps([[22,18],[25,17],[29,24],[28,33],[23,35],[20,28]],"#663a2c");
+  rs(21,22,2,3,"#fbe7a4");rs(25,22,2,3,"#fbe7a4");
+ }else if(kind==="mire"){
+  ps([[6,38],[10,29],[13,29],[15,20],[21,15],[30,17],[34,22],[35,29],[41,35],[39,40],[9,41]],"#32604d");
+  ps([[10,35],[16,29],[17,23],[22,19],[29,21],[32,25],[34,33],[38,36],[24,38]],"#62a87f");
+  rs(17,25,4,4,"#183d34");rs(27,25,4,4,"#183d34");rs(20,31,8,2,"#b5d69a");rs(19,21,7,2,"#98cba8");
+ }else if(kind==="watch"){
+  ps([[17,10],[29,10],[36,18],[38,34],[33,42],[15,42],[10,34],[12,17]],"#426672");
+  ps([[19,9],[30,10],[34,17],[30,30],[18,34],[13,27],[15,15]],"#abc1bb");
+  ps([[27,10],[23,17],[26,22],[21,30],[25,23],[21,18],[24,13]],"#4a7375");
+  rs(17,20,4,2,"#172e30");rs(27,20,4,2,"#172e30");rs(13,35,7,4,"#789b98");rs(29,35,7,4,"#789b98");
+ }else{
+  ps([[8,16],[16,10],[23,13],[32,10],[39,16],[36,25],[40,36],[30,40],[20,38],[8,40],[12,25]],"#70525d");
+  ps([[14,19],[18,15],[31,15],[35,20],[32,30],[25,34],[16,30]],"#b08274");
+  rs(17,20,5,2,"#f6ba79");rs(27,20,5,2,"#f6ba79");rs(19,28,10,3,"#3d3237");rs(20,28,2,4,"#ead8a4");rs(26,28,2,4,"#ead8a4");
+ }
+ if(glow){rs(18,7,2,2,"#ffdf76");rs(25,5,2,2,"#ffdf76");rs(30,10,2,2,"#ffdf76")}
+}
+function texture(x,y,i,j,t,lit){
+ const noise=((i*17+j*23)>>>0)%7;
+ if(!t){
+  rect(c,x,y,S,S,lit?"#1c362e":"#0b1b17");rect(c,x,y,48,18,lit?"#39554a":"#162c24");
+  rect(c,x,y+17,48,2,lit?"#5a6e57":"#1b3129");rect(c,x+((noise*7)%40),y+1,2,16,lit?"#243f35":"#0c1f19");
+  rect(c,x,y+20,48,3,lit?"#142b24":"#071610");rect(c,x+noise*6,y+27,2,13,lit?"#234237":"#0e2119");
+  rect(c,x,y+44,48,4,"#061410");return
+ }
+ rect(c,x,y,S,S,lit?(t===2?"#20372a":"#243929"):"#0d2018");
+ rect(c,x,y,S,1,lit?"#395040":"#122b20");rect(c,x,y,1,S,lit?"#3c5140":"#122b20");
+ rect(c,x,y+47,48,1,"#12261c");rect(c,x+47,y,1,48,"#12261c");
+ if(lit){rect(c,x+4+noise*5,y+5+noise*4,4,2,"#53604a");rect(c,x+3+noise*3,y+39-noise*3,3,1,"#152a20")}
+}
+function draw(){
+ rect(c,0,0,view.width,view.height,"#06100d");m.clearRect(0,0,map.width,map.height);
+ if(!g)return;
+ const left=g.x-CX,top=g.y-CY;
+ for(let j=0;j<2*CY+1;j++)for(let i=0;i<2*CX+1;i++){
+  const x=left+i,y=top+j;if(x<0||y<0||x>=W||y>=H)continue;
+  const k=coord(x,y);if(!g.seen[k])continue;texture(i*S,j*S,x,y,g.cells[k],visible(x,y));
+ }
+ const gradient=c.createRadialGradient(view.width/2,view.height/2,10,view.width/2,view.height/2,S*5.4);
+ gradient.addColorStop(0,"#fbd87346");gradient.addColorStop(.55,"#beae5314");gradient.addColorStop(1,"#00121100");
+ c.fillStyle=gradient;c.fillRect(0,0,view.width,view.height);
+ function position(o){return [S*(o.x-left),S*(o.y-top)]}
+ if(visible(g.stairs.x,g.stairs.y)){
+  const [x,y]=position(g.stairs);
+  rect(c,x+10,y+10,28,29,"#785a3e");rect(c,x+12,y+12,24,23,"#121812");
+  for(let z=0;z<5;z++)rect(c,x+13+z,y+12+z*5,22-2*z,3,["#ceae70","#ae9464","#887851","#756444","#534e39"][z]);
+  rect(c,x+10,y+10,2,28,"#c8ac67");
+ }
+ const icons={gold:["#876f30","#e2b751"],bread:["#875334","#d49d59"],tonic:["#315857","#96dbbb"],salt:["#645984","#ded2ee"],steel:["#6e706b","#c9ceb5"]};
+ for(const o of g.loot){
+  if(!visible(o.x,o.y))continue;
+  const [x,y]=position(o),[shadow,bright]=icons[o.type];
+  ellipse(x+24,y+34,9,3,"#121a14");rect(c,x+17,y+23,13,9,shadow);rect(c,x+19,y+20,9,9,bright);rect(c,x+20,y+21,3,2,"#fff2bf");
+ }
+ for(const e of g.enemies){if(e.hp>0&&visible(e.x,e.y)){const [x,y]=position(e);sprite(x,y,e.kind,e.stun>0)}}
+ sprite(CX*S,CY*S,"hero");
+ if(fx){
+  const [x,y]=position(fx);poly([[x+9,y+34],[x+17,y+18],[x+36,y+12],[x+32,y+17],[x+19,y+24],[x+13,y+36]],"#fff0ad");
+  rect(c,x+34,y+9,3,3,"#edbd71");const prev=fx;setTimeout(()=>{if(prev===fx){fx=null;draw()}},120);
+ }
+ const s=3,ox=8,oy=5;
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(g.seen[coord(i,j)]&&g.cells[coord(i,j)])rect(m,ox+i*s,oy+j*s,s,s,visible(i,j)?"#89b698":"#426657");
+ if(g.seen[coord(g.stairs.x,g.stairs.y)])rect(m,ox+g.stairs.x*s,oy+g.stairs.y*s,3,3,"#ffd983");
+ rect(m,ox+g.x*s-1,oy+g.y*s-1,5,5,"#fff3d0");
+}
+function render(){
+ if(!g){draw();return}
+ reveal();draw();$("depth").textContent="B"+String(g.depth).padStart(2,"0");$("hp").textContent=g.hp+" / "+g.maxHp;
+ $("hpbar").style.width=(100*g.hp/g.maxHp)+"%";$("food").textContent=g.food+"%";$("foodbar").style.width=g.food+"%";
+ $("gold").textContent=g.gold+" G";$("bagCount").textContent=Object.values(g.bag).reduce((a,b)=>a+b,0);
+ $("stairs").disabled=!eq(g.stairs,player())||mode!=="play";
+ const log=g.logs.join("\n");if($("log").dataset.text!==log){
+  $("log").dataset.text=log;$("log").replaceChildren(...g.logs.map(line=>{const d=document.createElement("div");d.textContent=line;return d}));
+ }
+}
+const dialog=$("overlay"), panel=$("panel");
+function show(html){panel.innerHTML=html;if(!dialog.open)dialog.showModal()}
+function closeDialog(){if(dialog.open)dialog.close()}
+function showTitle(){
+ mode="title";let saved=load();const b=record();
+ show('<img class="start-art" src="./merchant.svg" alt="ランタンを持つ旅商人"><div class="kicker">THE LANTERN BAZAAR</div><h2>灯市の迷宮</h2><p>灯が消えた地下の市へ。ランタンを片手に、歩くたび敵も動く迷宮で、宝と帰り道を探す。</p><button class="gold" data-action="'+(saved?'resume':'new')+'">'+(saved?'続きから · B'+String(saved.depth).padStart(2,"0"):'迷宮に入る')+'</button>'+(saved?'<button class="sub" data-action="confirm">新しい冒険</button>':'')+(b.depth?'<p>最高到達 B'+b.depth+' · 最多 '+b.gold+' G</p>':'')+'<p>画面の十字キーで移動。敵に歩いてぶつかると攻撃。満腹度が尽きる前にパンを。</p>');
+}
+function showDeath(){
+ show('<div class="kicker">THE LANTERN HAS FADED</div><h2>灯が消えた</h2><p class="stats">地下 '+g.depth+' 階 · '+g.gold+' G</p><p>'+g.turn+' 手の冒険。持ち物と進行は失うが、最高記録は残る。</p><button class="gold" data-action="new">もう一度、迷宮に入る</button><button class="sub" data-action="title">タイトルへ</button>');
+}
+function showBag(){
+ if(mode!=="play")return;
+ mode="bag";const rows=Object.keys(itemNames).filter(k=>g.bag[k]).map(k=>'<button class="item" data-item="'+k+'" '+((k==="bread"&&g.food===100)||(k==="tonic"&&g.hp===g.maxHp)?"disabled":"")+'><b>'+itemNames[k]+' ×'+g.bag[k]+'</b><span>'+itemInfo[k]+'</span></button>');
+ show('<div class="kicker">INVENTORY</div><h2>商人のかばん</h2><p>道具を使うと一手進む。攻撃力 '+g.attack+'</p>'+(rows.join("")||"<p>かばんは空っぽ。</p>")+'<button class="sub" data-action="back">閉じる</button>');
+}
+$('menu').onclick=()=>{
+ if(mode!=="play")return;
+ mode="menu";
+ show('<div class="kicker">PAUSED</div><h2>ひと休み</h2><p>進行は一手ごとに、このブラウザに保存されます。</p><button class="gold" data-action="back">冒険に戻る</button><button class="sub" data-action="title">タイトルへ</button>');
+};
+panel.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.item){consume(b.dataset.item);return}
+ switch(b.dataset.action){
+ case "new":start();break;
+ case "resume":g=load();if(g){mode="play";closeDialog();render()}else showTitle();break;
+ case "confirm":show('<h2>新しい冒険</h2><p>いまの冒険と持ち物が消えます。最高記録は残ります。</p><button class="gold" data-action="new">新しい冒険を始める</button><button class="sub" data-action="title">戻る</button>');break;
+ case "title":showTitle();break;
+ case "back":mode="play";closeDialog();render();break;
+ }
+});
+dialog.addEventListener("cancel",e=>{e.preventDefault();if(mode==="menu"||mode==="bag"){mode="play";closeDialog();render()}});
+document.querySelectorAll("[data-move]").forEach(b=>b.onclick=()=>move(...b.dataset.move.split(",").map(Number)));
+$("wait").onclick=wait;$("attack").onclick=attack;$("bag").onclick=showBag;$("stairs").onclick=descend;
+document.addEventListener("keydown",e=>{
+ if(mode!=="play"||e.altKey||e.metaKey||e.ctrlKey)return;
+ const key=e.key.toLowerCase(),moves={arrowup:dirs[0],w:dirs[0],arrowright:dirs[1],d:dirs[1],arrowdown:dirs[2],s:dirs[2],arrowleft:dirs[3],a:dirs[3]};
+ if([ " ", "b","e",".",...Object.keys(moves)].includes(key))e.preventDefault();
+ if(e.repeat&&performance.now()-lastHeld<115)return;
+ lastHeld=performance.now();
+ if(moves[key])move(...moves[key]);else if(key===" ")attack();else if(key==="b")showBag();else if(key==="e")descend();else if(key===".")wait();
+});
+function init(){g=load();if(!g){carveFloor(1,{hp:24,maxHp:24,food:100,gold:0,attack:4,turn:0,bag:{bread:1,tonic:1,salt:0,steel:0},face:[0,1]},seed())}render();showTitle()}
+init();
