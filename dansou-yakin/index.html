@@ -70,7 +70,7 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
 <main id="landing">
  <header class="cover">
   <img src="crew-cover.webp" alt="" width="1280" height="850" fetchpriority="high">
-  <div class="status-strip"><span><i></i> &nbsp; 雨天出動 / NIGHT SHIFT</span><span>試作 v0.10</span></div>
+  <div class="status-strip"><span><i></i> &nbsp; 雨天出動 / NIGHT SHIFT</span><span>試作 v0.11</span></div>
   <div class="intro"><div class="overline">夜間復旧班 / SURVIVAL</div><h1>断層夜勤</h1><p>道をつなげ。夜を越えろ。</p></div>
  </header>
  <section class="roster" aria-labelledby="crew-heading">
@@ -83,7 +83,7 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
   <div class="profile" aria-live="polite"><div><div class="overline" id="crew-role"></div><h3 id="crew-name"></h3><p id="crew-bio"></p><p id="crew-combo"></p></div><button id="deploy" class="cta">現場に出る →</button></div>
   <div id="save-panel" hidden><div id="save-detail"></div><button id="continue" class="cta" type="button">続きから →</button></div>
   <p id="save-note" hidden>このブラウザでは途中データを保存できません。</p>
-  <p class="fieldnotes">ドラッグで移動。通常攻撃は自動、固有技は戦闘画面の右下。石を拾って技を育てる、夜間復旧班の試作版。</p>
+  <p class="fieldnotes">ドラッグで移動。通常攻撃は自動。固有技をレベルアップで覚えると、右下に発動ボタンが出る。石を拾って技を育てる、夜間復旧班の試作版。</p>
  </section>
 </main>
 <section id="field" hidden aria-label="夜間復旧班 戦闘画面">
@@ -97,14 +97,14 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
   <div id="boss-status" hidden>断層の巨塊<progress id="boss-health" aria-label="ボスの体力"></progress></div>
   <div id="hud-notice" role="status" hidden></div>
  </div>
- <div id="field-tip">ドラッグで移動　・　攻撃は自動</div>
- <div class="field-tools"><button id="skill"><b></b><small></small></button></div>
+ <div id="field-tip">ドラッグで移動　・　固有技は習得して解放</div>
+ <div class="field-tools"><button id="skill" hidden><b></b><small></small></button></div>
  <div id="dialog" hidden><section class="panel" role="dialog" aria-modal="true" aria-label="作戦メニュー"></section></div>
 </section>
 <script src="art.js"></script>
 <script src="art-v02.js"></script>
 <script src="fx-v03.js"></script>
-<script src="engine-v10.js"></script>
+<script src="engine-v11.js"></script>
 <script>
 (()=>{
 const $=s=>document.getElementById(s);
@@ -152,6 +152,7 @@ function onHud(s){
  $('hud-level').textContent='Lv. '+s.level;$('hud-hp').max=Math.max(1,s.maxHp||1);$('hud-hp').value=Math.max(0,s.hp||0);
  $('hud-xp').max=Math.max(1,s.nextXp||1);$('hud-xp').value=Math.max(0,s.xp||0);
  $('hp-read').textContent=Math.ceil(s.hp||0);$('xp-read').textContent=Math.floor(s.xp||0)+'/'+(s.nextXp||1);
+ skill.hidden=!s.unlocked;
  const ready=s.ready===true||s.ready===0;skill.disabled=!ready;
  skill.lastElementChild.textContent=ready?'発動 / SPACE':typeof s.ready==='number'?Math.ceil(s.ready)+' 秒':'再使用待ち';
  $('hud-notice').hidden=!s.notice;
