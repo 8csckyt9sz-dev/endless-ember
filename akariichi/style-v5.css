@@ -1,0 +1,90 @@
+:root{color-scheme:dark;--ink:#0e0f1a;--panel:#211d2a;--edge:#514050;--cream:#f9e9cd;--dim:#c6abaf;--gold:#ffd28f;--flare:#ed9a64}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--ink);color:var(--cream);font:15px/1.45 system-ui,"Hiragino Kaku Gothic ProN",sans-serif}
+body{background:radial-gradient(ellipse at 38% 0,#312033 0,transparent 59%),var(--ink)}
+main{width:min(100%,598px);margin:auto;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;justify-content:space-between;padding:3px 2px 11px}
+h1{font-family:"Yu Mincho","Hiragino Mincho ProN",Georgia,serif;font-size:clamp(26px,7vw,40px);margin:2px 0 0;line-height:1.02;font-weight:850;letter-spacing:.095em;color:#ffe6b7}
+small,.kicker{color:#e4b78e;letter-spacing:.18em;font-size:10px;font-weight:850}
+button{appearance:none;font:inherit;font-weight:760;color:var(--cream);border:1px solid #6d5461;border-radius:7px;background:linear-gradient(#443246,#302637);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:44px;padding:5px 12px}
+button:active:not(:disabled){transform:translateY(1px);filter:brightness(1.24)}button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}button:disabled{opacity:.38;cursor:default}.sub{background:#271f2f}.gold{background:linear-gradient(#ffe2a9,#d89355);color:#291a22;border-color:#f6bc7e;font-weight:900}
+#menu{border-radius:50%;width:45px;font-size:18px;padding:0}
+.hud{display:grid;grid-template-columns:.68fr 1.14fr 1fr .85fr;gap:4px;margin-bottom:7px}
+.hud div{background:#171321d0;border:1px solid #4c3b50;padding:5px 6px;min-width:0;border-radius:3px}
+.hud label{display:block;font-size:9px;color:#d9b5ad;font-weight:750}.hud strong{display:block;font-variant-numeric:tabular-nums;color:#fff1cc;white-space:nowrap;font-size:clamp(12px,3.5vw,17px)}
+.meter{display:block;background:#150f1b;height:4px;border-radius:3px;margin-top:3px;overflow:hidden}.meter i{display:block;background:#d87c82;height:100%}.amber i{background:#f2ad62}
+#stage{position:relative;background:#0c0d16;border:1px solid #b98261;border-radius:4px;box-shadow:0 8px 40px #070713af;overflow:hidden}
+#view{width:100%;display:block;aspect-ratio:11/9;touch-action:none;cursor:crosshair}
+#map{position:absolute;right:6px;top:6px;width:20%;border:1px solid #94695180;background:#150f1bbf;border-radius:4px;pointer-events:none}
+.stage-tag{position:absolute;bottom:7px;left:7px;pointer-events:none;letter-spacing:.12em;color:#f0c093;background:#211826ec;border:1px solid #94695180;padding:3px 7px;font-size:9px}
+#log{margin:8px 0 4px;min-height:39px;background:#191422;border-left:2px solid #c58b66;padding:4px 8px;font-size:11px;color:#ccb6b3}
+#log div:last-child{color:var(--cream);font-weight:730}
+.touch-note{font-size:11px;text-align:center;color:#f6d9b7;padding:3px 0 7px}.touch-note span{color:#c7acaa}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.pad{display:grid;grid-template:repeat(3,minmax(44px,1fr))/repeat(3,1fr);gap:3px}.pad button{padding:1px 2px;font-size:14px}.pad .wait{font-size:11px;grid-area:2/2}
+.up{grid-area:1/2}.left{grid-area:2/1}.right{grid-area:2/3}.down{grid-area:3/2}.actions{display:grid;gap:3px}
+.actions button{display:flex;align-items:center;justify-content:space-between;text-align:left;font-size:13px;gap:2px}.actions span{font-size:10px;opacity:.77}footer{font-size:10px;color:var(--dim);text-align:center;padding-top:8px}
+dialog{max-width:min(94vw,485px);width:100%;max-height:93dvh;background:linear-gradient(150deg,#3a293b,#18131f 78%);color:var(--cream);border:1px solid #d09a71;border-radius:8px;padding:17px;box-shadow:0 20px 75px #000a}
+dialog::backdrop{background:#060710df;backdrop-filter:blur(2px)}
+dialog h2{font-family:"Yu Mincho","Hiragino Mincho ProN",Georgia,serif;margin:5px 0 8px;color:#ffdfaf;font-size:clamp(32px,9vw,52px);line-height:1.04;letter-spacing:.06em}
+dialog p{font-size:13px;color:#f0dcd0;margin:7px 0 14px}
+dialog button{width:100%;margin-top:6px}dialog .item{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:6px}dialog .item span{color:#e0c3bf;font-size:11px;font-weight:500}
+dialog .start-art{display:block;width:calc(100% + 34px);margin:-17px -17px 16px;aspect-ratio:1.62;object-fit:cover;object-position:50% 54%;border-bottom:1px solid #b78368;background:#2e2234}
+dialog .stats{font-size:19px;color:var(--gold)}
+@media(orientation:landscape) and (max-height:500px){main{width:min(100%,890px);display:grid;grid-template-columns:1.36fr 1fr;column-gap:10px}header,#stage{grid-column:1}.hud,.controls,#log,.touch-note,footer{grid-column:2}#stage{grid-row:2 / span 5;width:min(100%,62vh * 1.25)}.hud{grid-row:1}.controls{grid-row:4}footer{padding:0}}
+@media(max-height:680px) and (orientation:portrait){footer{display:none}main{padding-top:6px}header{padding-bottom:7px}}
+#pad-toggle{display:none}
+.pad{grid-template:repeat(3,minmax(44px,1fr))/repeat(3,1fr)}
+@media (pointer:coarse){
+ .controls{display:block}.controls .pad{display:none}.controls.pad-open .pad{display:grid;margin-bottom:8px}
+ .actions{grid-template-columns:.62fr .8fr .95fr 1.18fr;gap:4px}
+ .actions button{justify-content:center;text-align:center;padding:4px 3px;font-size:12px}.actions #attack span{display:none}
+ footer{display:flex!important;align-items:center;justify-content:space-between;gap:6px;font-size:9px;text-align:left}
+ #pad-toggle{display:inline-block;padding:0 8px;min-height:44px;font-size:10px;white-space:nowrap}
+}
+
+/* Brass, dark teal, parchment. The active district owns the accent. */
+:root{--ink:#081a21;--cream:#fff1d9;--dim:#a7bfc2;--gold:#ffd79a;--edge:#41575a}
+body{background:radial-gradient(ellipse at 47% 0,#1c3c41 0,transparent 55%),#081820}
+main{--accent:#d9a366;--motif:#5c3b30;--panel:#132a32}
+main[data-district=canal]{--accent:#8cdece;--motif:#26586b;--panel:#123845}
+main[data-district=kiln]{--accent:#ffad86;--motif:#6b382e;--panel:#3c2730}
+header{border-bottom:1px solid #d9b48047;margin-bottom:9px;padding-bottom:9px}header small{color:#dcba84;letter-spacing:.24em}
+h1{font-weight:950;letter-spacing:.15em;color:#fff1cf;text-shadow:0 2px 0 #603b2d}
+#menu{border-radius:12px;background:#123039;border:1px solid #d5af7377}
+.hud{gap:5px;margin-bottom:9px}
+.hud div{background:linear-gradient(155deg,var(--panel),#081a22);border:1px solid #a2beb443;border-radius:7px;padding:5px 8px}
+.hud label{color:#b5ccc7}.hud strong{color:#ffefd0;line-height:1.24}
+.meter{height:4px;background:#06191e}.meter i{background:#f17e78}.amber i{background:#eabb6a}
+.district{display:flex;gap:9px;align-items:center;color:var(--accent);margin:0 0 5px;font-size:12px}
+.district span{font-size:9px;letter-spacing:.13em;border:1px solid var(--accent);border-radius:3px;padding:2px 5px;color:var(--accent)}
+.district strong{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.13em;font-size:15px}
+.district i{flex:1;height:1px;background:linear-gradient(90deg,var(--accent),transparent);opacity:.65}
+#stage{border:1px solid var(--accent);border-radius:9px;background:#061318;box-shadow:0 11px 30px #030c12c7}
+#map{border:1px solid var(--accent);border-radius:5px;background:#091c21e8;top:7px;right:7px}
+.stage-tag{letter-spacing:.01em;background:#06171de9;color:#d0e8db;border:1px solid #8cad9666;border-radius:3px;max-width:73%;font-size:10px}
+#arrival{position:absolute;z-index:4;top:28%;left:0;right:0;display:grid;place-items:center;gap:3px;background:linear-gradient(90deg,transparent,#06161bf5 16%,#06161bf5 84%,transparent);border-block:1px solid var(--accent);padding:13px 6px;color:#fff2d7;text-shadow:0 2px #061018;pointer-events:none}
+#arrival small{color:var(--accent)}
+#arrival strong{font:900 clamp(25px,8vw,49px) "Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.19em}
+#arrival span{font-size:10px}
+#log{background:#0c242c;border:1px solid #48666477;border-left:3px solid var(--accent);border-radius:5px;line-height:1.45;color:#acccca}
+button{border-radius:8px;border:1px solid #73908a91;background:linear-gradient(#27444c,#182c36);color:#f6edda}
+.sub{background:#102931}
+.gold{background:linear-gradient(#fbe1a9,#bc8352);color:#23292b;border-color:#ffe4ab;box-shadow:inset 0 1px #fff4be}
+.actions button{letter-spacing:.04em}
+.touch-note{color:#c9ddcf}.touch-note span{color:#9fbcbd}
+dialog{background:linear-gradient(150deg,#24424a,#0b222b 55%);border:1px solid #cb9c66;border-radius:14px;box-shadow:0 20px 75px #020e16bd}
+dialog h2{color:#ffecc7;margin:5px 0 8px;text-shadow:0 1px 2px #040d11}
+dialog p{color:#ccded7}dialog .item span{color:#c9d9c8}
+.title-hero{position:relative;margin:-17px -17px 0;overflow:hidden;min-height:230px;aspect-ratio:1.32;isolation:isolate}
+.title-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:45% center}
+.title-hero::after{content:"";position:absolute;z-index:0;inset:20% 0 0;background:linear-gradient(0deg,#0a222b 0,#0a222beb 12%,#081a2273 43%,transparent 73%)}
+.title-hero>div{position:absolute;z-index:1;bottom:1%;left:0;right:0;text-align:center;padding:0 8px}
+.title-hero h2{font-size:clamp(33px,10.2vw,57px);margin:3px 0 0;letter-spacing:.13em;text-shadow:0 3px 1px #2a2427,0 0 12px #101e23}
+.title-hero small{font-size:9px;letter-spacing:.29em;color:#ffcf8f}
+dialog .lead{text-align:center;margin:5px 0 10px;font-size:12px;letter-spacing:.05em}
+.title-help{text-align:center;font-size:10px}
+@media(orientation:landscape) and (max-height:500px){.district{grid-column:1;grid-row:2}.district+.district{grid-row:auto}#stage{grid-row:3 / span 5}}
+
+#arrival[hidden]{display:none}
+#shoot{bottom:40px}

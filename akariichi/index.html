@@ -5,21 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#071916">
 <title>灯市の迷宮</title>
-<link rel="stylesheet" href="./style-v2.css">
-<script src="./art-v3.js" defer></script>
-<script src="./game-v4.js" defer></script>
+<link rel="stylesheet" href="./style-v5.css">
+<script src="./art-v5.js" defer></script>
+<script src="./game-v5.js" defer></script>
 <style>#return-home{position:absolute;left:8px;top:8px;background:#163c42ec;border-color:#87cabd;color:#e0fff0;min-height:44px;font-size:11px;z-index:2}button[hidden]{display:none}.shop-msg{color:#ffc58c}.gear-item small{display:block;color:#dfbc77;font-size:10px;margin-top:3px}.gear-item[aria-pressed=true]{border-color:#cfa65e;background:#324237}.kit-empty{font-size:12px;color:#bad1c7;margin:5px 0}.kit-empty span{opacity:.7;margin-left:8px}#panel h3{font-size:12px;color:#e8c381;margin:10px 0 4px}#shoot{position:absolute;right:8px;bottom:8px;z-index:3;min-height:44px}#shoot[aria-pressed=true]{background:#f8e1a3;color:#24332f}</style>
 </head>
 <body>
 <main>
-<header><div><small>THE LANTERN BAZAAR · v4</small><h1>灯市の迷宮</h1></div><button id="menu" class="sub" aria-label="冒険メニュー">☰</button></header>
+<header><div><small>THE LANTERN BAZAAR · v5</small><h1>灯市の迷宮</h1></div><button id="menu" class="sub" aria-label="冒険メニュー">☰</button></header>
 <section class="hud" aria-label="冒険の状態">
   <div><label>深度</label><strong id="depth">B01</strong></div>
   <div><label>体力</label><strong id="hp">24 / 24</strong><span class="meter"><i id="hpbar"></i></span></div>
   <div><label>満腹</label><strong id="food">100%</strong><span class="meter amber"><i id="foodbar"></i></span></div>
   <div><label>所持金</label><strong id="gold">0 G</strong></div>
 </section>
+<div class="district"><span id="district-no">第01区画</span><strong id="district-name">灯籠夜市</strong><i></i></div>
 <section id="stage" aria-label="迷宮の盤面">
+  <div id="arrival" role="status" hidden></div>
   <canvas id="view" width="528" height="432" aria-label="探索エリア"></canvas>
   <canvas id="map" width="116" height="85" aria-label="探索済み地図"></canvas>
   <button id="shoot" class="sub" hidden>矢を撃つ</button>
@@ -27,7 +29,7 @@
   <div class="stage-tag" id="stage-tag">ランタン圏内</div>
 </section>
 <div id="log" role="status" aria-live="polite"></div>
-<div class="touch-note">行きたいマスをタップ <span>・ 隣の敵をタップで攻撃</span></div>
+<div class="touch-note">移動はマスをタップ <span>／ 攻撃は隣の敵をタップ</span></div>
 <section class="controls" aria-label="操作">
  <div class="pad">
    <button class="up" data-move="0,-1" aria-label="上へ移動">▲</button>
