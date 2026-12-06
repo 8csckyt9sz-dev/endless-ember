@@ -27,7 +27,16 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 .roster-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:0 0 11px}
 .roster-head h2{font-size:clamp(18px,4.5vw,28px);letter-spacing:.11em;margin:5px 0 0}
 .roster-head span{font-size:10px;color:var(--fog);white-space:nowrap}
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cards{display:grid;grid-auto-flow:column;grid-template-rows:auto;grid-auto-columns:calc((100% - 20px)/3);gap:10px;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;scroll-padding-inline:0;padding:1px 0 6px;scrollbar-width:thin;scrollbar-color:#88988a #1b282d;-webkit-overflow-scrolling:touch}
+.card{scroll-snap-align:start}
+.roster-scroll{display:flex;align-items:center;gap:4px}
+.roster-scroll button{min-width:44px;min-height:44px;padding:0;background:#233237;border:1px solid #6b776a;color:#e8dbbc;font-size:20px;line-height:1;border-radius:3px}
+.roster-scroll button:disabled{opacity:.32}
+.roster-scroll[hidden]{display:none}
+.fusion-list{display:grid;gap:6px;margin:10px 0 12px}.fusion-list h3{font-size:13px;margin:0 0 2px;color:#f5d89c}.fusion-item{display:grid;gap:4px;border:1px solid #647778;padding:8px;background:#19292d}.fusion-item strong{font-size:13px;color:#eee2c6}.fusion-item small{font-size:11px;line-height:1.35;color:#d7e0d9}.fusion-item[data-on=true]{border-color:#8dc7a1}.fusion-head{display:flex;justify-content:space-between;gap:5px}.fusion-head b{font-size:10px;color:#aad8ad;white-space:nowrap}.fusion-item[data-on=false] .fusion-head b{color:#e8c893}
+.profile-actions{display:grid;gap:8px}
+.profile-actions .quiet{color:#e7e7d8;white-space:nowrap}
+#crew-recent{display:block;font:800 10px/1.4 system-ui;color:#f0c999;margin-bottom:3px}
 .card{--tone:#e4ab68;position:relative;display:flex;align-items:flex-end;aspect-ratio:4/4.6;min-height:113px;overflow:hidden;text-align:left;border:1px solid #526268;background:#162127;padding:0;isolation:isolate;max-height:290px}
 .card[data-id="shigure"]{--tone:#9dcedb}.card[data-id="io"]{--tone:#fea7a3}
 .card[aria-pressed="true"]{border-color:var(--tone);box-shadow:inset 0 0 0 1px var(--tone)}
@@ -64,7 +73,7 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
 .pick{width:100%;text-align:left;min-height:53px;margin:5px 0;background:#172329;border:1px solid #5e7077;color:#f7eee0;padding:8px 11px;border-radius:3px}
 .pick b,.pick small{display:block}.pick b{font-size:14px}.pick small{font-size:11px;color:#c2d0d3;line-height:1.4;margin-top:4px}
 #boss-status{background:#321c1de9;border:1px solid #b56855;color:#ffe0ce;padding:5px 8px;font-size:11px;font-weight:850}#boss-health{display:block;margin-top:5px}#boss-health::-webkit-progress-value{background:#e97c5f}#boss-health::-moz-progress-bar{background:#e97c5f}#save-panel{margin:12px 0 0;padding:10px;border:1px solid #a78b6c;background:#1b262b;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px}#save-detail,#save-note{font-size:12px;color:#e9d4b9}#save-note{margin:8px 0}.panel-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
-@media(max-width:600px){.cover{min-height:44svh;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:19px}.cover>img{object-position:center 35%}.cards{gap:6px}.profile{gap:7px}.cta,.quiet{padding-inline:12px}}
+@media(max-width:600px){.cover{min-height:44svh;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:19px}.cover>img{object-position:center 35%}.profile{gap:7px}.cta,.quiet{padding-inline:12px}}
 @media(max-width:350px){.profile{grid-template-columns:1fr}.profile .cta{justify-self:start}}
 @media(max-height:480px) and (orientation:landscape){.cover{min-height:83svh}.card{max-height:240px}}
 </style>
@@ -73,18 +82,18 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
 <main id="landing">
  <header class="cover">
   <img src="crew-cover.webp" alt="" width="1280" height="850" fetchpriority="high">
-  <div class="status-strip"><span><i></i> &nbsp; 雨天出動 / NIGHT SHIFT</span><span>v0.13</span></div>
+  <div class="status-strip"><span><i></i> &nbsp; 雨天出動 / NIGHT SHIFT</span><span>v0.14</span></div>
   <div class="intro"><div class="overline">夜間復旧班 / SURVIVAL</div><h1>断層夜勤</h1><p>道をつなげ。夜を越えろ。</p></div>
  </header>
  <section class="roster" aria-labelledby="crew-heading">
-  <div class="roster-head"><div><div class="overline"><i></i> 作業員名簿</div><h2 id="crew-heading">今夜の出動班</h2></div><span>1人を選んで出動</span></div>
+  <div class="roster-head"><div><div class="overline"><i></i> 作業員名簿</div><h2 id="crew-heading">今夜の出動班</h2></div><div id="roster-scroll" class="roster-scroll" hidden><button id="roster-prev" type="button" aria-label="前の班員を見る">‹</button><button id="roster-next" type="button" aria-label="次の班員を見る">›</button></div></div>
   <div class="cards" aria-label="キャラクター選択">
    <button class="card" data-id="gantetsu" aria-pressed="true"><img src="gantetsu.webp" alt="" width="345" height="471"><span class="card-copy"><small>01 / 杭打ち</small><b>ガンテツ</b><span class="weapon-id">近・中・遠</span></span></button>
    <button class="card" data-id="shigure" aria-pressed="false"><img src="shigure.webp" alt="" width="345" height="455"><span class="card-copy"><small>02 / 防護</small><b>シグレ</b><span class="weapon-id">近・中・遠</span></span></button>
    <button class="card" data-id="io" aria-pressed="false"><img src="io.webp" alt="" width="345" height="458"><span class="card-copy"><small>03 / 誘導</small><b>イオ</b><span class="weapon-id">近・中・遠</span></span></button>
   </div>
-  <div class="profile" aria-live="polite"><div><div class="overline" id="crew-role"></div><h3 id="crew-name"></h3><p id="crew-bio"></p><p id="crew-combo"></p></div><button id="deploy" class="cta">現場に出る →</button></div>
-  <div id="save-panel" hidden><div id="save-detail"></div><button id="continue" class="cta" type="button">続きから →</button></div>
+  <div class="profile" aria-live="polite"><div><div class="overline" id="crew-role"></div><h3 id="crew-name"></h3><p id="crew-bio"></p><p id="crew-combo"></p></div><div class="profile-actions"><button id="resume-selected" class="quiet" type="button" hidden></button><button id="deploy" class="cta">現場に出る →</button></div></div>
+  <div id="save-panel" hidden><div><small id="crew-recent">直近の進捗</small><span id="save-detail"></span></div><button id="continue" class="cta" type="button">続きから →</button></div>
   <p id="save-note" hidden>このブラウザでは途中データを保存できません。</p>
   <p class="fieldnotes">ドラッグで移動。通常攻撃は自動。近・中・遠の専用武器から、出動ごとに1つを装備。経験石を拾って残りを習得できる。</p>
  </section>
@@ -109,7 +118,8 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
 <script src="fx-v03.js"></script>
 <script src="crew-arsenal-v13.js"></script>
 <script src="crew-looks-v13.js"></script>
-<script src="engine-v13.js"></script>
+<script src="engine-v14.js"></script>
+<script src="crew-matches-v14.js"></script>
 <script>
 (()=>{
 const $=s=>document.getElementById(s);
@@ -161,43 +171,57 @@ function updateRoster(){
   tag.textContent='SECRET';name.textContent=profile.short;weapon.className='weapon-id';weapon.textContent=secretCrew[id].weapon;
   copy.append(tag,name,weapon);button.append(art,copy);button.onclick=()=>select(id);grid.append(button);
  }
+ requestAnimationFrame(syncScroll);
 }
 for(const [id,s] of Object.entries(secretCrew))if(!Object.hasOwn(roles,id))roles[id]={
  name:s.role+'・'+s.name,short:s.name,role:'SECRET / '+s.role,
  bio:'専用武器：'+s.weapon,combo:'近・中・遠のうち、出動時に1つをランダム装備。',skill:s.weapon+'・全開'
 };
 let selected='gantetsu' ,game=null,hud=null,layer='',starting=false,lastSave=-Infinity;
-const saveKey='dansou-yakin-run-v1';
-function readSave(){
- try{
-  const s=JSON.parse(localStorage.getItem(saveKey)||'null');
-  return s?.v===1&&Object.hasOwn(roles,s.hero)&&s.p?.hp>0&&Number.isFinite(s.t)&&Number.isFinite(s.level)&&Number.isFinite(s.wave)?s:null;
- }catch{return null;}
-}
+const matches=CrewMatches.forRoster(roles,{getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value),removeItem:key=>localStorage.removeItem(key)});
+function readSave(id=null){return matches.read(id);}
 function persist(){
  const s=game?.snapshot();
  if(!s)return false;
- try{localStorage.setItem(saveKey,JSON.stringify(s));lastSave=s.t;$('save-note').hidden=true;return true;}
- catch{$('save-note').hidden=false;return false;}
+ if(matches.write(s)){lastSave=s.t;$('save-note').hidden=true;return true;}
+ $('save-note').hidden=false;return false;
 }
-function clearSave(){
- try{localStorage.removeItem(saveKey);}catch{}
+function clearSave(){matches.remove(selected);}
+function showSlot(){
+ const current=readSave(selected), own=$('resume-selected');
+ own.hidden=!current;
+ if(current)own.textContent='この班員の続き · Lv. '+current.level;
+ $('deploy').textContent=current?'この班員で再出動':'現場に出る →';
 }
 function displaySave(){
  const s=readSave();$('save-panel').hidden=!s;
  if(s)$('save-detail').textContent=roles[s.hero].short+' ・ 第'+s.wave+'波 ・ Lv. '+s.level+' ・ '+time(s.t);
- $('deploy').textContent=s?'新しく出動 →':'現場に出る →';
+ showSlot();
 }
 
 const landing=$('landing'),field=$('field'),canvas=$('world'),dialog=$('dialog'),panel=dialog.querySelector('.panel'),skill=$('skill');
 function select(id){
  if(!roles[id])return;selected=id;const h=roles[id];
  if(Object.hasOwn(secretCrew,id))CrewLooks.loadSprite(id);
+ showSlot();
  for(const b of document.querySelectorAll('.card'))b.setAttribute('aria-pressed',String(b.dataset.id===id));
  $('crew-role').textContent=h.role;$('crew-name').textContent=h.name;$('crew-bio').textContent=h.bio;$('crew-combo').textContent=['近','中','遠'].map((band,i)=>band+'｜'+CrewArsenal.signed(id,i,1).name).join(' ／ ');
  $('deploy').setAttribute('aria-label',h.short+'で現場に出る');
 }
 for(const b of document.querySelectorAll('.card'))b.onclick=()=>select(b.dataset.id);
+const rosterGrid=document.querySelector('.cards');
+function syncScroll(){
+ const max=Math.max(0,rosterGrid.scrollWidth-rosterGrid.clientWidth);
+ $('roster-scroll').hidden=max<2;
+ $('roster-prev').disabled=rosterGrid.scrollLeft<=2;
+ $('roster-next').disabled=rosterGrid.scrollLeft>=max-2;
+}
+rosterGrid.addEventListener('scroll',syncScroll,{passive:true});
+window.addEventListener('resize',syncScroll,{passive:true});
+for(const [id,sign] of [['roster-prev',-1],['roster-next',1]])$(id).onclick=()=>{
+ const card=rosterGrid.querySelector('.card');
+ if(card)rosterGrid.scrollBy({left:sign*(card.offsetWidth+10),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+};
 const time=t=>{t=Math.max(0,Math.floor(Number(t)||0));return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
 function onHud(s){
  hud=s;$('hud-time').textContent=time(s.time);$('hud-wave').textContent='第'+s.wave+'波 '+s.formation+' / '+s.kills+'体';
@@ -230,7 +254,7 @@ function onChoices(options){
  }
 }
 function back(){
- game?.stop();game=null;closeDialog();field.hidden=true;landing.hidden=false;document.body.style.overflow='';displaySave();$(readSave()?'continue':'deploy').focus({preventScroll:true});
+ game?.stop();game=null;closeDialog();field.hidden=true;landing.hidden=false;document.body.style.overflow='';displaySave();syncScroll();$(readSave()?'continue':'deploy').focus({preventScroll:true});
 }
 function onEnd(s){
  clearSave();
@@ -262,10 +286,23 @@ function pause(){
  const label=document.createElement('p');label.textContent=ok?'ここまで自動保存したで。':'保存できません。このままなら作業に戻れます。';panel.append(label);
  if(hud?.kit){const gear=document.createElement('p');gear.textContent='装備｜'+hud.kit.join(' ／ ')+(hud.fieldWeapons.length?'　・拾った武器｜'+hud.fieldWeapons.join('、'):'');panel.append(gear);}
  const a=actions();btn('作業に戻る',()=>{closeDialog();game.resume()},'cta',a);
+ if(hud?.combos?.length){
+  const section=document.createElement('section');section.className='fusion-list';section.setAttribute('aria-label','合体技の習得状況');
+  const heading=document.createElement('h3');heading.textContent='合体技｜'+hud.combos.filter(o=>o.on).length+' / '+hud.combos.length+' 習得';section.append(heading);
+  for(const o of hud.combos){
+   const box=document.createElement('div'),top=document.createElement('div'),name=document.createElement('strong'),tag=document.createElement('b');
+   box.className='fusion-item';box.dataset.on=String(o.on);top.className='fusion-head';name.textContent=o.name;tag.textContent=o.on?'習得済み':'未習得';
+   top.append(name,tag);box.append(top);
+   for(const r of o.needs){const line=document.createElement('small');line.textContent=r.name+'　Lv. '+r.have+' / '+r.want+(r.have>=r.want?'　達成':'　あと '+(r.want-r.have));box.append(line);}
+   const desc=document.createElement('small');desc.textContent=o.desc+' 条件達成後は自動で発動。';box.append(desc);section.append(box);
+  }
+  panel.append(section);
+ }
  btn('保存してタイトルへ',()=>{if(persist())back();else label.textContent='保存できません。作業に戻ってください。'},'quiet',a);
 }
-$('deploy').onclick=()=>{if(!readSave()||confirm('新しく始めると、今の途中データは上書きされます。始めますか？'))start()};
+$('deploy').onclick=()=>{if(!readSave(selected)||confirm(roles[selected].short+'の途中データだけ上書きされます。始めますか？'))start()};
 $('continue').onclick=()=>{const s=readSave();if(s)start(s);else displaySave()};
+$('resume-selected').onclick=()=>{const s=readSave(selected);if(s)start(s);else displaySave()};
 $('hud-pause').onclick=pause;skill.onclick=()=>{if(game?.skill())persist()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&game){persist();if(!layer)pause()}});
 window.addEventListener('pagehide',()=>{if(game){persist();if(!layer)pause()}});
