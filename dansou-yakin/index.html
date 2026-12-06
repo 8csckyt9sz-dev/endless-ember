@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1115">
 <title>断層夜勤｜夜間復旧班</title>
-<meta name="game-version" content="0.22">
+<meta name="game-version" content="0.23">
 <link rel="preload" as="image" href="crew-cover.webp">
 <style>
 :root{color-scheme:dark;--coal:#0b1115;--fog:#a9b7ba;--chalk:#f0ebe0;--amber:#e4ab68;--line:#60707852;font-family:-apple-system,BlinkMacSystemFont,"Yu Gothic",Meiryo,sans-serif}
@@ -120,13 +120,14 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
 <script src="art-v02.js"></script>
 <script src="fx-v03.js"></script>
 <script src="crew-arsenal-v13.js"></script>
-<script src="crew-looks-v13.js"></script>
+<script src="crew-looks-v23.js"></script>
 <script src="crew-fx-v16.js"></script>
 <script src="crew-motion-v18.js"></script>
 <script src="crew-punch-v19.js"></script>
 <script src="crew-threats-v20.js"></script>
 <script src="crew-weapon-levels-v21.js"></script>
-<script src="engine-v22.js"></script>
+<script src="crew-salvage-v23.js"></script>
+<script src="engine-v23.js"></script>
 <script src="crew-matches-v14.js"></script>
 <script>
 (()=>{
@@ -299,7 +300,7 @@ function btn(title,callback,cls='quiet',where=panel){const b=document.createElem
 function actions(){const s=document.createElement('div');s.className='panel-actions';panel.append(s);return s}
 function closeDialog(){layer='';dialog.hidden=true}
 function onChoices(options){
- layer='choice';dialogStart('技術習得 / UPGRADE','次の一手を選ぶ','3つのうち1つを習得・強化。モニュメント武器もここで育てられる。');
+ layer='choice';dialogStart('技術習得 / UPGRADE','次の一手を選ぶ','3つのうち1つを習得・強化。拾ったボス武器もここで育てられる。');
  for(const o of options){
   const b=btn('',()=>{closeDialog();game?.choose(o.id);persist()},'pick');
   const title=document.createElement('b'),d=document.createElement('small'),tag=document.createElement('span');title.textContent=o.name;d.textContent=o.description;tag.textContent=o.tag;tag.className='pick-tag';b.append(tag,title,d);
@@ -336,7 +337,7 @@ function pause(){
  if(layer||!game)return;game.pause();layer='pause';dialogStart('現場一時停止 / PAUSED','作業を中断');
  const ok=persist();
  const label=document.createElement('p');label.textContent=ok?'ここまで自動保存したで。':'保存できません。このままなら作業に戻れます。';panel.append(label);
- if(hud?.kit){const gear=document.createElement('p');gear.textContent='装備｜'+hud.kit.join(' ／ ')+(hud.fieldWeapons.length?'　・モニュメント武器｜'+hud.fieldWeapons.join('、'):'');panel.append(gear);}
+ if(hud?.kit){const gear=document.createElement('p');gear.textContent='装備｜'+hud.kit.join(' ／ ')+(hud.fieldWeapons.length?'　・ボス武器｜'+hud.fieldWeapons.join('、'):'');panel.append(gear);}
  const a=actions();btn('作業に戻る',()=>{closeDialog();game.resume()},'cta',a);
  if(hud?.combos?.length){
   const section=document.createElement('section');section.className='fusion-list';section.setAttribute('aria-label','合体技の習得状況');
