@@ -31,6 +31,9 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 .card{--tone:#e4ab68;position:relative;display:flex;align-items:flex-end;aspect-ratio:4/4.6;min-height:113px;overflow:hidden;text-align:left;border:1px solid #526268;background:#162127;padding:0;isolation:isolate;max-height:290px}
 .card[data-id="shigure"]{--tone:#9dcedb}.card[data-id="io"]{--tone:#fea7a3}
 .card[aria-pressed="true"]{border-color:var(--tone);box-shadow:inset 0 0 0 1px var(--tone)}
+.card canvas{position:absolute;width:100%;height:100%;inset:0;z-index:-2;object-fit:cover}
+.card[data-id="mikage"]{--tone:#b7e479}.card[data-id="akane"]{--tone:#ffc28b}
+.pick{position:relative}.pick-tag{display:block;margin-left:auto;color:#efc68f;font:800 10px/1.25 system-ui;letter-spacing:.02em}.weapon-id{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f7d7a3;font-size:10px;font-weight:700}
 .card:first-child img{object-position:center 24%}.card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 32%;z-index:-2}
 .card:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#080e13 0%,#080e13b0 29%,transparent 72%)}
 .card-copy{min-width:0;padding:clamp(6px,1.8vw,13px);display:grid;gap:3px}
@@ -70,20 +73,20 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
 <main id="landing">
  <header class="cover">
   <img src="crew-cover.webp" alt="" width="1280" height="850" fetchpriority="high">
-  <div class="status-strip"><span><i></i> &nbsp; 雨天出動 / NIGHT SHIFT</span><span>試作 v0.12</span></div>
+  <div class="status-strip"><span><i></i> &nbsp; 雨天出動 / NIGHT SHIFT</span><span>v0.13</span></div>
   <div class="intro"><div class="overline">夜間復旧班 / SURVIVAL</div><h1>断層夜勤</h1><p>道をつなげ。夜を越えろ。</p></div>
  </header>
  <section class="roster" aria-labelledby="crew-heading">
   <div class="roster-head"><div><div class="overline"><i></i> 作業員名簿</div><h2 id="crew-heading">今夜の出動班</h2></div><span>1人を選んで出動</span></div>
   <div class="cards" aria-label="キャラクター選択">
-   <button class="card" data-id="gantetsu" aria-pressed="true"><img src="gantetsu.webp" alt="" width="345" height="471"><span class="card-copy"><small>01 / 杭打ち</small><b>ガンテツ</b></span></button>
-   <button class="card" data-id="shigure" aria-pressed="false"><img src="shigure.webp" alt="" width="345" height="455"><span class="card-copy"><small>02 / 防護</small><b>シグレ</b></span></button>
-   <button class="card" data-id="io" aria-pressed="false"><img src="io.webp" alt="" width="345" height="458"><span class="card-copy"><small>03 / 誘導</small><b>イオ</b></span></button>
+   <button class="card" data-id="gantetsu" aria-pressed="true"><img src="gantetsu.webp" alt="" width="345" height="471"><span class="card-copy"><small>01 / 杭打ち</small><b>ガンテツ</b><span class="weapon-id">近・中・遠</span></span></button>
+   <button class="card" data-id="shigure" aria-pressed="false"><img src="shigure.webp" alt="" width="345" height="455"><span class="card-copy"><small>02 / 防護</small><b>シグレ</b><span class="weapon-id">近・中・遠</span></span></button>
+   <button class="card" data-id="io" aria-pressed="false"><img src="io.webp" alt="" width="345" height="458"><span class="card-copy"><small>03 / 誘導</small><b>イオ</b><span class="weapon-id">近・中・遠</span></span></button>
   </div>
   <div class="profile" aria-live="polite"><div><div class="overline" id="crew-role"></div><h3 id="crew-name"></h3><p id="crew-bio"></p><p id="crew-combo"></p></div><button id="deploy" class="cta">現場に出る →</button></div>
   <div id="save-panel" hidden><div id="save-detail"></div><button id="continue" class="cta" type="button">続きから →</button></div>
   <p id="save-note" hidden>このブラウザでは途中データを保存できません。</p>
-  <p class="fieldnotes">ドラッグで移動。通常攻撃は自動。固有技をレベルアップで覚えると、右下に発動ボタンが出る。石を拾って技を育てる、夜間復旧班の試作版。</p>
+  <p class="fieldnotes">ドラッグで移動。通常攻撃は自動。近・中・遠の専用武器から、出動ごとに1つを装備。経験石を拾って残りを習得できる。</p>
  </section>
 </main>
 <section id="field" hidden aria-label="夜間復旧班 戦闘画面">
@@ -104,16 +107,66 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
 <script src="art.js"></script>
 <script src="art-v02.js"></script>
 <script src="fx-v03.js"></script>
-<script src="engine-v12.js"></script>
+<script src="crew-arsenal-v13.js"></script>
+<script src="crew-looks-v13.js"></script>
+<script src="engine-v13.js"></script>
 <script>
 (()=>{
 const $=s=>document.getElementById(s);
+const rosterKey="dansou-yakin-crew-v1";
+const secretCrew=CrewGame.secretRoster;
 const roles={
- gantetsu:{name:'断層屋・ガンテツ',short:'ガンテツ',role:'01 / 杭打ち・制圧',bio:'最初から槌で杭を打つ。地脈打ちを覚えると、杭をつないで衝撃を走らせられる。',combo:'連携：杭を並べ、槌の衝撃を地面に通す。',skill:'地脈打ち'},
+ gantetsu:{name:'断層屋・ガンテツ',short:'ガンテツ',role:'01 / 杭打ち・制圧',bio:'近距離では槌で杭を打つ。地脈打ちを覚えると、杭をつないで衝撃を走らせられる。',combo:'連携：杭を並べ、槌の衝撃を地面に通す。',skill:'地脈打ち'},
  shigure:{name:'黒雨のシグレ',short:'シグレ',role:'02 / 防護・反撃',bio:'鉄傘で敵を払い、飛んでくる弾を受ける。',combo:'連携：受け止めた弾を、傘の一開きで刃の雨に変える。',skill:'弾雨返し'},
- io:{name:'夜縫いのイオ',short:'イオ',role:'03 / 誘導・拘束',bio:'赤い糸を張り、敵を通したくない場所を作る。',combo:'連携：離れた支点を結んだ糸が、敵の足元を締め上げる。',skill:'締め糸'}
+ io:{name:'夜縫いのイオ',short:'イオ',role:'03 / 誘導・拘束',bio:'赤い糸を張り、敵を通したくない場所を作る。',combo:'連携：離れた支点を結んだ糸が、敵の足元を締め上げる。',skill:'締め糸'},
+ mikage:{name:'送電係・ミカゲ',short:'ミカゲ',role:'04 / 放電・連鎖',bio:'接地クランプで狙った敵へ電気を通す。強化すると火花が敵から敵へ跳ぶ。',combo:'進化：連環短絡。通常は最大4体、固有技は最大9体をつなぐ。',skill:'短絡網'},
+ akane:{name:'切断係・アカネ',short:'アカネ',role:'05 / 突破・切断',bio:'刃で前方の列を切り抜く。群れを横からではなく、縦に並べて狙うのが得意。',combo:'進化：双輪切断。通常は2枚刃、固有技は6方向に走る。',skill:'路面割り'}
 };
-let selected='gantetsu',game=null,hud=null,layer='',starting=false,lastSave=-Infinity;
+function unlocked(){
+ try{const list=JSON.parse(localStorage.getItem(rosterKey)||'[]');return Array.isArray(list)?list.filter(id=>Object.hasOwn(secretCrew,id)):[];}catch{return [];}
+}
+function unlock(id){
+ if(!Object.hasOwn(secretCrew,id))return false;
+ const list=unlocked();
+ if(!list.includes(id)){
+  try{localStorage.setItem(rosterKey,JSON.stringify([...list,id]));}catch{return false;}
+ }
+ updateRoster();return true;
+}
+function updateRoster(){
+ const grid=document.querySelector('.cards');
+ for(const id of unlocked()){
+  if(grid.querySelector('[data-id='+id+']'))continue;
+  const profile=roles[id], button=document.createElement('button');
+  button.className='card';button.dataset.id=id;button.setAttribute('aria-pressed','false');
+  const art=document.createElement('canvas');art.width=160;art.height=184;art.setAttribute('aria-hidden','true');
+  const g=art.getContext('2d'),bg=g.createLinearGradient(16,0,144,184);
+  bg.addColorStop(0,'#192932');bg.addColorStop(.5,id==='mikage'?'#3a5131':'#5e3e36');bg.addColorStop(1,'#111923');
+  g.fillStyle=bg;g.fillRect(0,0,160,184);
+  for(let i=0;i<19;i++){
+   g.strokeStyle='#d7e6df21';g.lineWidth=1;g.beginPath();const x=(i*61)%166,y=(i*67)%187;g.moveTo(x,y);g.lineTo(x-8,y+19+i%7);g.stroke();
+  }
+  g.save();g.translate(78,92);g.scale(3.05,3.05);if(!CrewLooks.sprite(g,id,0,12,.3,0,false))CrewLooks.actor(g,id,0,0,.3,0,false);g.restore();
+  if(secretCrew[id].i>=2)CrewLooks.onSpriteReady(id,()=>{
+   g.save();g.fillStyle=bg;g.fillRect(0,0,160,184);g.translate(80,109);g.scale(1.93,1.93);
+   CrewLooks.sprite(g,id,0,12,.3,0,false);g.restore();
+  });
+  if(secretCrew[id].i<2){const portrait=new Image();
+  portrait.alt='';portrait.width=345;portrait.height=420;
+  portrait.onload=()=>{art.replaceWith(portrait);};
+  portrait.src='./'+id+'-v13.webp';}
+  else CrewLooks.loadSprite(id);
+  const copy=document.createElement('span');copy.className='card-copy';
+  const tag=document.createElement('small'),name=document.createElement('b'),weapon=document.createElement('span');
+  tag.textContent='SECRET';name.textContent=profile.short;weapon.className='weapon-id';weapon.textContent=secretCrew[id].weapon;
+  copy.append(tag,name,weapon);button.append(art,copy);button.onclick=()=>select(id);grid.append(button);
+ }
+}
+for(const [id,s] of Object.entries(secretCrew))if(!Object.hasOwn(roles,id))roles[id]={
+ name:s.role+'・'+s.name,short:s.name,role:'SECRET / '+s.role,
+ bio:'専用武器：'+s.weapon,combo:'近・中・遠のうち、出動時に1つをランダム装備。',skill:s.weapon+'・全開'
+};
+let selected='gantetsu' ,game=null,hud=null,layer='',starting=false,lastSave=-Infinity;
 const saveKey='dansou-yakin-run-v1';
 function readSave(){
  try{
@@ -139,8 +192,9 @@ function displaySave(){
 const landing=$('landing'),field=$('field'),canvas=$('world'),dialog=$('dialog'),panel=dialog.querySelector('.panel'),skill=$('skill');
 function select(id){
  if(!roles[id])return;selected=id;const h=roles[id];
+ if(Object.hasOwn(secretCrew,id))CrewLooks.loadSprite(id);
  for(const b of document.querySelectorAll('.card'))b.setAttribute('aria-pressed',String(b.dataset.id===id));
- $('crew-role').textContent=h.role;$('crew-name').textContent=h.name;$('crew-bio').textContent=h.bio;$('crew-combo').textContent=h.combo;
+ $('crew-role').textContent=h.role;$('crew-name').textContent=h.name;$('crew-bio').textContent=h.bio;$('crew-combo').textContent=['近','中','遠'].map((band,i)=>band+'｜'+CrewArsenal.signed(id,i,1).name).join(' ／ ');
  $('deploy').setAttribute('aria-label',h.short+'で現場に出る');
 }
 for(const b of document.querySelectorAll('.card'))b.onclick=()=>select(b.dataset.id);
@@ -169,10 +223,10 @@ function btn(title,callback,cls='quiet',where=panel){const b=document.createElem
 function actions(){const s=document.createElement('div');s.className='panel-actions';panel.append(s);return s}
 function closeDialog(){layer='';dialog.hidden=true}
 function onChoices(options){
- layer='choice';dialogStart('技術習得 / UPGRADE','次の一手を選ぶ','15種類からランダムに出た3つのうち、1つを習得。');
+ layer='choice';dialogStart('技術習得 / UPGRADE','次の一手を選ぶ','専用3種・共通武器5種・強化7種から、出た3つのうち1つを習得。');
  for(const o of options){
   const b=btn('',()=>{closeDialog();game?.choose(o.id);persist()},'pick');
-  const title=document.createElement('b'),d=document.createElement('small');title.textContent=o.name;d.textContent=o.description;b.append(title,d);
+  const title=document.createElement('b'),d=document.createElement('small'),tag=document.createElement('span');title.textContent=o.name;d.textContent=o.description;tag.textContent=o.tag;tag.className='pick-tag';b.append(tag,title,d);
  }
 }
 function back(){
@@ -199,13 +253,14 @@ async function start(saved=null){
  $('field-tip').hidden=false;$('hud-name').textContent=roles[selected].short;skill.firstElementChild.textContent=roles[selected].skill;
  if(!window.CrewGame){layer='pause';dialogStart('読込エラー','ゲームを読み込めませんでした','一度ページを開き直してください。');btn('タイトルに戻る',back);return}
  lastSave=-Infinity;
- game=window.CrewGame.start({hero:selected,restore:saved,canvas,onHud,onChoices,onEnd});
+ game=window.CrewGame.start({hero:selected,restore:saved,canvas,onHud,onChoices,onEnd,ownedCrew:unlocked(),onUnlock:unlock});
  persist();
 }
 function pause(){
  if(layer||!game)return;game.pause();layer='pause';dialogStart('現場一時停止 / PAUSED','作業を中断');
  const ok=persist();
  const label=document.createElement('p');label.textContent=ok?'ここまで自動保存したで。':'保存できません。このままなら作業に戻れます。';panel.append(label);
+ if(hud?.kit){const gear=document.createElement('p');gear.textContent='装備｜'+hud.kit.join(' ／ ')+(hud.fieldWeapons.length?'　・拾った武器｜'+hud.fieldWeapons.join('、'):'');panel.append(gear);}
  const a=actions();btn('作業に戻る',()=>{closeDialog();game.resume()},'cta',a);
  btn('保存してタイトルへ',()=>{if(persist())back();else label.textContent='保存できません。作業に戻ってください。'},'quiet',a);
 }
@@ -214,7 +269,7 @@ $('continue').onclick=()=>{const s=readSave();if(s)start(s);else displaySave()};
 $('hud-pause').onclick=pause;skill.onclick=()=>{if(game?.skill())persist()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&game){persist();if(!layer)pause()}});
 window.addEventListener('pagehide',()=>{if(game){persist();if(!layer)pause()}});
-select(selected);displaySave();
+updateRoster();select(selected);displaySave();
 })();
 </script>
 </body>
