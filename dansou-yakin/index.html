@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1115">
 <title>断層夜勤｜夜間復旧班</title>
+<meta name="game-version" content="0.15">
 <link rel="preload" as="image" href="crew-cover.webp">
 <style>
 :root{color-scheme:dark;--coal:#0b1115;--fog:#a9b7ba;--chalk:#f0ebe0;--amber:#e4ab68;--line:#60707852;font-family:-apple-system,BlinkMacSystemFont,"Yu Gothic",Meiryo,sans-serif}
@@ -51,6 +52,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 .profile h3{margin:4px 0;font-size:clamp(16px,3.6vw,22px)}.profile p{margin:3px 0;font-size:12px;color:#d6dadd;line-height:1.55}
 .cta,.quiet{min-height:48px;padding:10px 16px;border-radius:3px;border:1px solid #5e6a71;background:#1a252b;font-weight:850}
 .cta{color:#161715;background:#e9b574;border:1px solid #fbd399;box-shadow:0 3px 0 #724e34;letter-spacing:.05em;white-space:nowrap}
+.update-tools{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;margin:12px 0 0}.update-tools .quiet{min-height:44px;font-size:12px}.update-tools .quiet:disabled{opacity:.65}.update-status{font-size:11px;color:#f0d2a5;line-height:1.45}.update-status:empty{display:none}
 .fieldnotes{border-top:1px solid var(--line);margin-top:16px;padding-top:10px;color:var(--fog);font-size:11px;line-height:1.55}
 #field{position:fixed;inset:0;overflow:hidden;touch-action:none}
 #field canvas{width:100%;height:100%;display:block;touch-action:none;user-select:none}
@@ -82,7 +84,7 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
 <main id="landing">
  <header class="cover">
   <img src="crew-cover.webp" alt="" width="1280" height="850" fetchpriority="high">
-  <div class="status-strip"><span><i></i> &nbsp; 雨天出動 / NIGHT SHIFT</span><span>v0.14</span></div>
+  <div class="status-strip"><span><i></i> &nbsp; 雨天出動 / NIGHT SHIFT</span><span id="build-version">v0.15</span></div>
   <div class="intro"><div class="overline">夜間復旧班 / SURVIVAL</div><h1>断層夜勤</h1><p>道をつなげ。夜を越えろ。</p></div>
  </header>
  <section class="roster" aria-labelledby="crew-heading">
@@ -95,6 +97,7 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
   <div class="profile" aria-live="polite"><div><div class="overline" id="crew-role"></div><h3 id="crew-name"></h3><p id="crew-bio"></p><p id="crew-combo"></p></div><div class="profile-actions"><button id="resume-selected" class="quiet" type="button" hidden></button><button id="deploy" class="cta">現場に出る →</button></div></div>
   <div id="save-panel" hidden><div><small id="crew-recent">直近の進捗</small><span id="save-detail"></span></div><button id="continue" class="cta" type="button">続きから →</button></div>
   <p id="save-note" hidden>このブラウザでは途中データを保存できません。</p>
+  <div id="title-update" class="update-tools"></div>
   <p class="fieldnotes">ドラッグで移動。通常攻撃は自動。近・中・遠の専用武器から、出動ごとに1つを装備。経験石を拾って残りを習得できる。</p>
  </section>
 </main>
@@ -200,6 +203,50 @@ function displaySave(){
 }
 
 const landing=$('landing'),field=$('field'),canvas=$('world'),dialog=$('dialog'),panel=dialog.querySelector('.panel'),skill=$('skill');
+const build=document.querySelector('meta[name="game-version"]').content;
+$('build-version').textContent='v'+build;
+function compareBuild(a,b){
+ const parts=v=>v?.match(/^\d{1,5}(?:\.\d{1,5}){1,2}$/)?v.split('.').map(Number):null;
+ const x=parts(a),y=parts(b);if(!x||!y)throw Error('invalid game version');
+ for(let i=0;i<3;i++){const d=(x[i]||0)-(y[i]||0);if(d!==0)return d;}
+ return 0;
+}
+function updateControl(where,playing){
+ const group=where??document.createElement('div');
+ group.classList.add('update-tools');
+ const button=document.createElement('button'), status=document.createElement('span');
+ button.type='button';button.className='quiet';button.textContent='最新版に更新';
+ status.className='update-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+ group.append(button,status);
+ button.onclick=async()=>{
+  if(button.disabled)return;
+  const initial=game;
+  const stillHere=()=>button.isConnected&&game===initial&&(playing?layer==='pause':!game&&!starting&&!landing.hidden);
+  if(!stillHere())return;
+  const request=new URL(location.pathname,location.origin), key=Date.now()+'-'+Math.random().toString(36).slice(2,8);
+  request.searchParams.set('check',key);
+  const controller=new AbortController(),deadline=setTimeout(()=>controller.abort(),7000);
+  button.disabled=true;status.textContent='最新版を確認中…';let reloading=false;
+  try{
+   const res=await fetch(request,{cache:'no-store',signal:controller.signal,redirect:'error'});
+   if(!res.ok)throw Error('version check failed');
+   const doc=new DOMParser().parseFromString(await res.text(),'text/html');
+   const next=doc.querySelector('meta[name="game-version"]')?.content;
+   const order=compareBuild(next,build);
+   if(!stillHere())return;
+   if(order===0){status.textContent='v'+build+' が最新版です。';return;}
+   if(order<0){status.textContent='この画面のほうが新しい版です。';return;}
+   if(playing&&!persist()){status.textContent='セーブできなかったため、更新を止めました。';return;}
+   const url=new URL(location.href);
+   url.searchParams.delete('b');url.searchParams.delete('check');
+   url.searchParams.set('v',next);url.searchParams.set('updated',key);
+   status.textContent='v'+next+' を開きます…';location.replace(url.href);reloading=true;
+  }catch{if(stillHere())status.textContent='最新版を確認できませんでした。通信を確認して、もう一度押してください。';}
+  finally{clearTimeout(deadline);if(!reloading)button.disabled=false;}
+ };
+ return group;
+}
+updateControl($('title-update'),false);
 function select(id){
  if(!roles[id])return;selected=id;const h=roles[id];
  if(Object.hasOwn(secretCrew,id))CrewLooks.loadSprite(id);
@@ -299,6 +346,7 @@ function pause(){
   panel.append(section);
  }
  btn('保存してタイトルへ',()=>{if(persist())back();else label.textContent='保存できません。作業に戻ってください。'},'quiet',a);
+ panel.append(updateControl(null,true));
 }
 $('deploy').onclick=()=>{if(!readSave(selected)||confirm(roles[selected].short+'の途中データだけ上書きされます。始めますか？'))start()};
 $('continue').onclick=()=>{const s=readSave();if(s)start(s);else displaySave()};
