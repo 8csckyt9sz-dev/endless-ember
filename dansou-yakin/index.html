@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1115">
 <title>断層夜勤｜夜間復旧班</title>
-<meta name="game-version" content="0.17">
+<meta name="game-version" content="0.18">
 <link rel="preload" as="image" href="crew-cover.webp">
 <style>
 :root{color-scheme:dark;--coal:#0b1115;--fog:#a9b7ba;--chalk:#f0ebe0;--amber:#e4ab68;--line:#60707852;font-family:-apple-system,BlinkMacSystemFont,"Yu Gothic",Meiryo,sans-serif}
@@ -55,7 +55,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 .update-tools{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;margin:12px 0 0}.update-tools .quiet{min-height:44px;font-size:12px}.update-tools .quiet:disabled{opacity:.65}.update-status{font-size:11px;color:#f0d2a5;line-height:1.45}.update-status:empty{display:none}
 .fieldnotes{border-top:1px solid var(--line);margin-top:16px;padding-top:10px;color:var(--fog);font-size:11px;line-height:1.55}
 #field{position:fixed;inset:0;overflow:hidden;touch-action:none}
-#field>#world{width:100%;height:100%;display:block;touch-action:none;user-select:none}
+#field canvas{width:100%;height:100%;display:block;touch-action:none;user-select:none}
 #hud{position:absolute;inset:max(10px,env(safe-area-inset-top)) 12px auto;pointer-events:none;display:grid;gap:6px}
 #hud-head{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;padding:7px 9px;background:#10191de8;border:1px solid #77888b70}
 .hud-k{font:800 9px/1.2 ui-monospace,monospace;color:var(--amber);letter-spacing:.09em;display:block;margin-bottom:3px}
@@ -64,7 +64,6 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 .hud-k+ b{line-height:1.15}#hud-pause span{display:inline-block;width:11px;height:13px;border-left:3px solid currentColor;border-right:3px solid currentColor}
 .gauge-area{display:grid;gap:4px;padding:3px 5px 6px;background:#0d171bd9}.gauge-row{display:grid;grid-template-columns:70px minmax(0,1fr) 50px;align-items:center;gap:5px;font:750 10px ui-monospace,monospace;color:#e5dfd4}.gauge-row output{text-align:right}
 meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;background:#344349}progress::-webkit-progress-bar{background:#344349}progress::-webkit-progress-value{background:#dba86c}#hud-xp::-webkit-progress-value{background:#9dd2bd}progress::-moz-progress-bar{background:#dba86c}#hud-xp::-moz-progress-bar{background:#9dd2bd}
-#attack-feed{display:flex;min-height:24px;align-items:center;gap:4px;pointer-events:none;overflow:hidden}#attack-feed:empty{visibility:hidden}.attack-flag{flex:none;font:850 9px/1.1 system-ui;color:#e8c388;background:#11191ee8;border:1px solid #677875;padding:5px}.attack-chip{min-width:0;display:flex;align-items:center;gap:3px;color:#f1ecdf;background:#152026ee;border:1px solid #687e7d;font-size:10px;font-weight:850;padding:2px 4px;max-width:45%}.attack-chip span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.weapon-glyph{width:20px;height:20px;flex:0 0 auto}.attack-chip .weapon-glyph{width:15px;height:15px}.weapon-gloss{border:1px solid #5a7272;margin:12px 0 8px;background:#18262b;padding:7px 9px;color:#e7d6b6}.weapon-gloss summary{font-size:13px;font-weight:850;min-height:32px;display:flex;align-items:center;gap:5px;cursor:pointer}.weapon-gloss summary:before{content:"›";color:#ecb977;font-size:20px;margin-right:4px}.weapon-gloss[open] summary:before{transform:rotate(90deg)}.weapon-row,.pick-name{display:flex;align-items:center;gap:7px}.weapon-row{border-top:1px solid #435e60;padding:5px 0;color:#f4e5c8}.weapon-row>b{font-size:12px}.weapon-row small{font-size:9px;margin-left:auto;color:#e2bd87}.weapon-gloss .weapon-detail{display:block;font-size:10px;line-height:1.4;margin:-2px 0 5px 27px;color:#ced5cd}
 #hud-notice{justify-self:center;margin-top:4px;background:#102027ec;border:1px solid #b88e5e;color:#ffe2aa;font-size:12px;font-weight:850;padding:5px 9px}
 .field-tools{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));right:max(13px,env(safe-area-inset-right));display:flex;align-items:end;gap:10px;pointer-events:none}
 #skill{min-height:58px;min-width:105px;pointer-events:auto;border:1px solid #e2b47c;border-radius:4px;background:#19262deb;color:#ffddaa;padding:7px 12px}
@@ -85,7 +84,7 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
 <main id="landing">
  <header class="cover">
   <img src="crew-cover.webp" alt="" width="1280" height="850" fetchpriority="high">
-  <div class="status-strip"><span><i></i> &nbsp; 雨天出動 / NIGHT SHIFT</span><span id="build-version">v0.17</span></div>
+  <div class="status-strip"><span><i></i> &nbsp; 雨天出動 / NIGHT SHIFT</span><span id="build-version">v0.18</span></div>
   <div class="intro"><div class="overline">夜間復旧班 / SURVIVAL</div><h1>断層夜勤</h1><p>道をつなげ。夜を越えろ。</p></div>
  </header>
  <section class="roster" aria-labelledby="crew-heading">
@@ -111,7 +110,6 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
    <label class="gauge-row"><span id="hud-level">Lv. 1</span><progress id="hud-xp" max="100" value="0"></progress><output id="xp-read">0</output></label>
   </div>
   <div id="boss-status" hidden>断層の巨塊<progress id="boss-health" aria-label="ボスの体力"></progress></div>
-  <div id="attack-feed" aria-label="直近に発動した武器"></div>
   <div id="hud-notice" role="status" hidden></div>
  </div>
  <div id="field-tip">ドラッグで移動　・　固有技は習得して解放</div>
@@ -124,8 +122,8 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
 <script src="crew-arsenal-v13.js"></script>
 <script src="crew-looks-v13.js"></script>
 <script src="crew-fx-v16.js"></script>
-<script src="crew-marks-v17.js"></script>
-<script src="engine-v17.js"></script>
+<script src="crew-motion-v18.js"></script>
+<script src="engine-v18.js"></script>
 <script src="crew-matches-v14.js"></script>
 <script>
 (()=>{
@@ -274,28 +272,6 @@ for(const [id,sign] of [['roster-prev',-1],['roster-next',1]])$(id).onclick=()=>
  if(card)rosterGrid.scrollBy({left:sign*(card.offsetWidth+10),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 };
 const time=t=>{t=Math.max(0,Math.floor(Number(t)||0));return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
-function updateAttackFeed(list){
- const ui=$('attack-feed'),key=list.map(w=>w.id+'='+w.name).join('|');
- if(ui.dataset.key===key)return;
- ui.dataset.key=key;
- if(!list.length){ui.replaceChildren();return;}
- const heading=document.createElement('span');heading.className='attack-flag';heading.textContent='発動';ui.replaceChildren(heading);
- for(const w of list){
-  const chip=document.createElement('div'),label=document.createElement('span');
-  chip.className='attack-chip';chip.style.borderColor=w.color||'#687e7d';chip.setAttribute('aria-label',w.tag+' '+w.name);
-  label.textContent=w.name;chip.append(CrewWeaponMarks.node(w),label);ui.append(chip);
- }
-}
-function weaponGuide(list){
- const box=document.createElement('details'),summary=document.createElement('summary');box.className='weapon-gloss';summary.textContent='武器・攻撃の見分け方 ('+list.length+')';box.append(summary);
- for(const w of list){
-  const row=document.createElement('div'),name=document.createElement('b'),tag=document.createElement('small');
-  row.className='weapon-row';name.textContent=w.name;tag.textContent=w.tag+' · Lv.'+w.rank;
-  row.append(CrewWeaponMarks.node(w),name,tag);box.append(row);
-  if(w.desc){const detail=document.createElement('small');detail.className='weapon-detail';detail.textContent=w.desc;box.append(detail);}
- }
- return box;
-}
 function onHud(s){
  hud=s;$('hud-time').textContent=time(s.time);$('hud-wave').textContent='第'+s.wave+'波 '+s.formation+' / '+s.kills+'体';
  $('boss-status').hidden=!s.boss;
@@ -308,7 +284,6 @@ function onHud(s){
  skill.lastElementChild.textContent=ready?'発動 / SPACE':typeof s.ready==='number'?Math.ceil(s.ready)+' 秒':'再使用待ち';
  $('hud-notice').hidden=!s.notice;
  if(s.notice)$('hud-notice').textContent=s.notice;
- updateAttackFeed(s.attacks||[]);
  if(s.time>8)$('field-tip').hidden=true;
  if(s.time-lastSave>=2)persist();
 }
@@ -324,7 +299,7 @@ function onChoices(options){
  layer='choice';dialogStart('技術習得 / UPGRADE','次の一手を選ぶ','専用3種・共通武器5種・強化7種から、出た3つのうち1つを習得。');
  for(const o of options){
   const b=btn('',()=>{closeDialog();game?.choose(o.id);persist()},'pick');
-  const title=document.createElement('b'),d=document.createElement('small'),tag=document.createElement('span');title.textContent=o.name;d.textContent=o.description;tag.textContent=o.tag;tag.className='pick-tag';const name=document.createElement('span');name.className='pick-name';if(o.marker)name.append(CrewWeaponMarks.node(o.marker));name.append(title);b.append(tag,name,d);
+  const title=document.createElement('b'),d=document.createElement('small'),tag=document.createElement('span');title.textContent=o.name;d.textContent=o.description;tag.textContent=o.tag;tag.className='pick-tag';b.append(tag,title,d);
  }
 }
 function back(){
@@ -358,7 +333,7 @@ function pause(){
  if(layer||!game)return;game.pause();layer='pause';dialogStart('現場一時停止 / PAUSED','作業を中断');
  const ok=persist();
  const label=document.createElement('p');label.textContent=ok?'ここまで自動保存したで。':'保存できません。このままなら作業に戻れます。';panel.append(label);
- if(hud?.gear?.length)panel.append(weaponGuide(hud.gear));
+ if(hud?.kit){const gear=document.createElement('p');gear.textContent='装備｜'+hud.kit.join(' ／ ')+(hud.fieldWeapons.length?'　・拾った武器｜'+hud.fieldWeapons.join('、'):'');panel.append(gear);}
  const a=actions();btn('作業に戻る',()=>{closeDialog();game.resume()},'cta',a);
  if(hud?.combos?.length){
   const section=document.createElement('section');section.className='fusion-list';section.setAttribute('aria-label','合体技の習得状況');
