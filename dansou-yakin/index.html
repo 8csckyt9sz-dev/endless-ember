@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1115">
 <title>断層夜勤｜夜間復旧班</title>
-<meta name="game-version" content="0.21">
+<meta name="game-version" content="0.22">
 <link rel="preload" as="image" href="crew-cover.webp">
 <style>
 :root{color-scheme:dark;--coal:#0b1115;--fog:#a9b7ba;--chalk:#f0ebe0;--amber:#e4ab68;--line:#60707852;font-family:-apple-system,BlinkMacSystemFont,"Yu Gothic",Meiryo,sans-serif}
@@ -62,7 +62,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 #hud-name{font-weight:900;font-size:14px;white-space:nowrap}#hud-time{font:900 21px/1 ui-monospace,monospace;letter-spacing:.06em}
 #hud-pause{justify-self:end;pointer-events:auto;min-width:44px;min-height:41px;border:1px solid #8a969785;background:#253139;color:#f5f0e8;border-radius:3px}
 .hud-k+ b{line-height:1.15}#hud-pause span{display:inline-block;width:11px;height:13px;border-left:3px solid currentColor;border-right:3px solid currentColor}
-.gauge-area{display:grid;gap:4px;padding:3px 5px 6px;background:#0d171bd9}.gauge-row{display:grid;grid-template-columns:70px minmax(0,1fr) 50px;align-items:center;gap:5px;font:750 10px ui-monospace,monospace;color:#e5dfd4}.gauge-row output{text-align:right}
+.gauge-area{display:grid;gap:4px;padding:3px 5px 6px;background:#0d171bd9}.gauge-row{display:grid;grid-template-columns:70px minmax(0,1fr) 78px;align-items:center;gap:5px;font:750 10px ui-monospace,monospace;color:#e5dfd4}.gauge-row output{text-align:right;white-space:nowrap}
 meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;background:#344349}progress::-webkit-progress-bar{background:#344349}progress::-webkit-progress-value{background:#dba86c}#hud-xp::-webkit-progress-value{background:#9dd2bd}progress::-moz-progress-bar{background:#dba86c}#hud-xp::-moz-progress-bar{background:#9dd2bd}
 #hud-notice{justify-self:center;margin-top:4px;background:#102027ec;border:1px solid #b88e5e;color:#ffe2aa;font-size:12px;font-weight:850;padding:5px 9px}
 .field-tools{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));right:max(13px,env(safe-area-inset-right));display:flex;align-items:end;gap:10px;pointer-events:none}
@@ -107,7 +107,7 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
   <div id="hud-head"><div><span class="hud-k" id="hud-wave">第1波</span><b id="hud-name"></b></div><time id="hud-time">00:00</time><button id="hud-pause" aria-label="一時停止"><span aria-hidden="true"></span></button></div>
   <div class="gauge-area">
    <label class="gauge-row">体力<progress id="hud-hp" max="100" value="100"></progress><output id="hp-read">100</output></label>
-   <label class="gauge-row"><span id="hud-level">Lv. 1</span><progress id="hud-xp" max="100" value="0"></progress><output id="xp-read">0</output></label>
+   <label class="gauge-row"><span id="hud-level">Lv. 1</span><progress id="hud-xp" max="100" value="0"></progress><output id="xp-read">XP 0/3</output></label>
   </div>
   <div id="boss-status" hidden>断層の巨塊<progress id="boss-health" aria-label="ボスの体力"></progress></div>
   <div id="hud-notice" role="status" hidden></div>
@@ -126,7 +126,7 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
 <script src="crew-punch-v19.js"></script>
 <script src="crew-threats-v20.js"></script>
 <script src="crew-weapon-levels-v21.js"></script>
-<script src="engine-v21.js"></script>
+<script src="engine-v22.js"></script>
 <script src="crew-matches-v14.js"></script>
 <script>
 (()=>{
@@ -281,7 +281,7 @@ function onHud(s){
  if(s.boss){$('boss-health').max=s.boss.maxHp;$('boss-health').value=s.boss.hp;}
  $('hud-level').textContent='Lv. '+s.level;$('hud-hp').max=Math.max(1,s.maxHp||1);$('hud-hp').value=Math.max(0,s.hp||0);
  $('hud-xp').max=Math.max(1,s.nextXp||1);$('hud-xp').value=Math.max(0,s.xp||0);
- $('hp-read').textContent=Math.ceil(s.hp||0);$('xp-read').textContent=Math.floor(s.xp||0)+'/'+(s.nextXp||1);
+ $('hp-read').textContent=Math.ceil(s.hp||0);$('xp-read').textContent='XP '+Math.floor(s.xp||0)+'/'+(s.nextXp||1);
  skill.hidden=!s.unlocked;
  const ready=s.ready===true||s.ready===0;skill.disabled=!ready;
  skill.lastElementChild.textContent=ready?'発動 / SPACE':typeof s.ready==='number'?Math.ceil(s.ready)+' 秒':'再使用待ち';
