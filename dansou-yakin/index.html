@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1115">
 <title>断層夜勤｜夜間復旧班</title>
-<meta name="game-version" content="0.24">
+<meta name="game-version" content="0.25">
 <link rel="preload" as="image" href="crew-cover.webp">
 <style>
 :root{color-scheme:dark;--coal:#0b1115;--fog:#a9b7ba;--chalk:#f0ebe0;--amber:#e4ab68;--line:#60707852;font-family:-apple-system,BlinkMacSystemFont,"Yu Gothic",Meiryo,sans-serif}
@@ -78,13 +78,23 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
 @media(max-width:600px){.cover{min-height:44svh;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:19px}.cover>img{object-position:center 35%}.profile{gap:7px}.cta,.quiet{padding-inline:12px}}
 @media(max-width:350px){.profile{grid-template-columns:1fr}.profile .cta{justify-self:start}}
 @media(max-height:480px) and (orientation:landscape){.cover{min-height:83svh}.card{max-height:240px}}
+
+#special-insert{position:absolute;z-index:4;top:clamp(160px,30%,235px);left:50%;width:min(92%,440px);height:88px;pointer-events:none;color:#fff6e5;isolation:isolate;filter:drop-shadow(0 6px 11px #030609b3);animation:dispatch-insert .68s both}
+.special-slab{position:absolute;inset:0;display:flex;align-items:center;clip-path:polygon(5% 0,100% 0,95% 100%,0 100%);background:repeating-linear-gradient(120deg,#fff0 0 12px,#b7bed30e 12px 13px),linear-gradient(110deg,#1c2935,#0c171fef 60%);border-block:2px solid var(--special-tone)}
+.special-slab::after{content:"";position:absolute;right:7%;width:18px;height:6px;bottom:7px;background:repeating-linear-gradient(120deg,var(--special-tone) 0 3px,transparent 3px 6px);opacity:.65}
+#field .special-portrait{width:30%;height:84px;flex:none;mask-image:linear-gradient(90deg,#000 73%,transparent);display:block;object-fit:cover}
+#field .special-action{position:absolute;right:3%;bottom:0;width:34%;height:84px;object-fit:contain}.special-copy{display:grid;gap:3px;min-width:0;width:39%;position:relative;z-index:1}.special-copy small{font-size:11px;font-weight:750;letter-spacing:.14em;color:var(--special-tone)}.special-copy strong{font-weight:950;font-size:clamp(15px,4.5vw,23px);line-height:1.1;overflow-wrap:anywhere;letter-spacing:.04em}
+@media(max-height:490px) and (orientation:landscape){#special-insert{top:38%;left:74%;width:min(45%,390px)}}
+@keyframes dispatch-insert{0%{transform:translateX(calc(-50% + 40px)) skewX(-8deg);opacity:0}17%,77%{transform:translateX(-50%) skewX(0);opacity:1}100%{transform:translateX(calc(-50% - 22px));opacity:0}}
+@media(max-height:490px) and (orientation:landscape){#special-insert{top:38%;left:74%;width:min(45%,390px)}}
+@media(prefers-reduced-motion:reduce){@keyframes dispatch-insert{0%,100%{transform:translateX(-50%);opacity:0}17%,77%{transform:translateX(-50%);opacity:1}}}
 </style>
 </head>
 <body>
 <main id="landing">
  <header class="cover">
   <img src="crew-cover.webp" alt="" width="1280" height="850" fetchpriority="high">
-  <div class="status-strip"><span><i></i> &nbsp; 雨天出動 / NIGHT SHIFT</span><span id="build-version">v0.19</span></div>
+  <div class="status-strip"><span><i></i> &nbsp; 雨天出動 / NIGHT SHIFT</span><span id="build-version">v0.25</span></div>
   <div class="intro"><div class="overline">夜間復旧班 / SURVIVAL</div><h1>断層夜勤</h1><p>道をつなげ。夜を越えろ。</p></div>
  </header>
  <section class="roster" aria-labelledby="crew-heading">
@@ -114,6 +124,7 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
  </div>
  <div id="field-tip">ドラッグで移動　・　固有技は習得して解放</div>
  <div class="field-tools"><button id="skill" hidden><b></b><small></small></button></div>
+ <div id="special-insert" role="status" hidden><div class="special-slab"><canvas class="special-portrait" id="special-portrait" aria-hidden="true" width="320" height="168"></canvas><div class="special-copy"><small id="special-crew"></small><strong id="special-name"></strong></div><canvas class="special-action" id="special-action" aria-hidden="true" width="200" height="150"></canvas></div></div>
  <div id="dialog" hidden><section class="panel" role="dialog" aria-modal="true" aria-label="作戦メニュー"></section></div>
 </section>
 <script src="art.js"></script>
@@ -127,7 +138,8 @@ meter,progress{width:100%;appearance:none;height:6px;border:0;border-radius:0;ba
 <script src="crew-threats-v20.js"></script>
 <script src="crew-weapon-levels-v21.js"></script>
 <script src="crew-salvage-v24.js"></script>
-<script src="engine-v23.js"></script>
+<script src="engine-v25.js"></script>
+<script src="crew-cutin-v25.js"></script>
 <script src="crew-matches-v14.js"></script>
 <script>
 (()=>{
@@ -276,6 +288,32 @@ for(const [id,sign] of [['roster-prev',-1],['roster-next',1]])$(id).onclick=()=>
  if(card)rosterGrid.scrollBy({left:sign*(card.offsetWidth+10),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 };
 const time=t=>{t=Math.max(0,Math.floor(Number(t)||0));return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
+
+let specialTimeout, specialFrame;
+function hideSpecial(){
+ clearTimeout(specialTimeout);cancelAnimationFrame(specialFrame);$('special-insert').hidden=true;
+}
+function onSpecial({hero,title,tint}){
+ const el=$('special-insert'),canvas=$('special-portrait'),g=canvas.getContext('2d');
+ const card=document.querySelector('.card[data-id="'+hero+'"]');
+ const img=card?.querySelector('img'), tile=card?.querySelector('canvas');
+ g.fillStyle='#20303b';g.fillRect(0,0,320,168);
+ if(img?.complete&&img.naturalWidth){
+  const w=img.naturalWidth,h=Math.min(img.naturalHeight,w*168/320);
+  g.drawImage(img,0,Math.round((img.naturalHeight-h)*.29),w,h,0,0,320,168);
+ }else if(tile){
+  g.drawImage(tile,18,28,124,66,0,0,320,168);
+ }else{
+  g.save();g.translate(156,111);g.scale(3.5,3.5);CrewLooks.actor(g,hero,0,0,0,0,false);g.restore();
+ }
+ $('special-crew').textContent=roles[hero].short;$('special-name').textContent=title;
+ el.style.setProperty('--special-tone',tint);
+ hideSpecial();void el.offsetWidth;el.hidden=false;
+ const start=performance.now(), action=$('special-action');
+ const animate=now=>{CrewCutin.draw(action,hero,tint,(now-start)/1000);specialFrame=requestAnimationFrame(animate);};
+ animate(start);specialTimeout=setTimeout(hideSpecial,695);
+}
+
 function onHud(s){
  hud=s;$('hud-time').textContent=time(s.time);$('hud-wave').textContent='第'+s.wave+'波 '+s.formation+' / '+s.kills+'体';
  $('boss-status').hidden=!s.boss;
@@ -292,6 +330,7 @@ function onHud(s){
  if(s.time-lastSave>=2)persist();
 }
 function dialogStart(tag,title,copy=''){
+ hideSpecial();
  dialog.hidden=false;panel.replaceChildren();const k=document.createElement('div');k.className='overline';k.textContent=tag;
  const h=document.createElement('h2');h.textContent=title;panel.append(k,h);
  if(copy){const p=document.createElement('p');p.textContent=copy;panel.append(p)}
@@ -326,11 +365,11 @@ async function start(saved=null){
   button.disabled=false;$('continue').disabled=false;displaySave();
  }
  starting=false;select(chosen);
- game?.stop();game=null;closeDialog();landing.hidden=true;field.hidden=false;document.body.style.overflow='hidden';
+ game?.stop();game=null;hideSpecial();closeDialog();landing.hidden=true;field.hidden=false;document.body.style.overflow='hidden';
  $('field-tip').hidden=false;$('hud-name').textContent=roles[selected].short;skill.firstElementChild.textContent=roles[selected].skill;
  if(!window.CrewGame){layer='pause';dialogStart('読込エラー','ゲームを読み込めませんでした','一度ページを開き直してください。');btn('タイトルに戻る',back);return}
  lastSave=-Infinity;
- game=window.CrewGame.start({hero:selected,restore:saved,canvas,onHud,onChoices,onEnd,ownedCrew:unlocked(),onUnlock:unlock});
+ game=window.CrewGame.start({hero:selected,restore:saved,canvas,onHud,onChoices,onEnd,onSpecial,ownedCrew:unlocked(),onUnlock:unlock});
  persist();
 }
 function pause(){
