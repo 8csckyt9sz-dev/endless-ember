@@ -95,7 +95,7 @@ body{background:#292a2b;}
 .panel{bottom:80px;}
 }
  .activityline{display:flex;align-items:center;gap:4px;padding:2px 8px;background:#292a2b;border-top:1px solid #4d4944}.activityline button{min-height:24px;padding:4px 6px;border:0;border-radius:0;background:none;color:#d5c9b1;font-size:11px}.activityline #activityText{flex:1;text-align:left;color:#e5cda1}.activityline button:not(:first-child){border-left:1px solid #4d4944}@media(orientation:landscape) and (max-height:600px){.activityline{display:none}}  .actionbubble{z-index:3;background:#322f2aee;color:#f6ead6;border:1px solid #86775f;border-radius:5px;box-shadow:0 4px 12px #29221a33;pointer-events:none}.actionbubble small{color:#d3c5ab} .item .glyph svg{width:27px;height:27px}.item .glyph{height:30px}.item{min-width:76px}.item.sel .glyph{color:#57452e}.rail .item{padding:6px!important}.floorcard{z-index:3}.zoomcard{z-index:3;}@media(orientation:landscape) and (max-height:600px){.zoomcard{left:135px;}}</style></head><body><main class="app"><canvas id="world"></canvas><div id="labelLayer"></div>
-<div class="hud"><div class="bar"><div class="title"><b>暮らしの階</b><span>v0.6</span></div><div class="clock"><small id="day">1日目</small><span id="time">07:30</span></div><button class="icon" id="saveBtn" title="保存">▣</button><button class="icon" id="settingsBtn" title="設定">⚙</button></div></div>
+<div class="hud"><div class="bar"><div class="title"><b>暮らしの階</b><span>v0.61</span></div><div class="clock"><small id="day">1日目</small><span id="time">07:30</span></div><button class="icon" id="saveBtn" title="保存">▣</button><button class="icon" id="settingsBtn" title="設定">⚙</button></div></div>
 <div class="floorcard"><button data-act="floorDown">−</button><b id="floorLabel">2階</b><button data-act="floorUp">＋</button></div>
 <div class="zoomcard"><button data-act="zoomOut">−</button><button data-act="zoomIn">＋</button></div><div class="side"><button data-act="view:3d" class="sel">3D</button><button data-act="view:section">断面</button><button data-act="view:plan">俯瞰</button><button data-act="exterior" id="extBtn">外観</button><button data-act="rotate" id="rotateBtn">方位 ↻</button><button data-act="center">全景</button></div>
 <div class="panel" id="panel"><div class="panelhead"><h2 id="panelTitle"></h2><button id="panelClose">×</button></div><div class="panelbody" id="panelBody"></div></div><div class="notice" id="notice"></div><div class="actionbubble" id="actionbubble"></div>
@@ -217,16 +217,19 @@ function furnitureEditCheck(s,f,from,to,type,rot=0){
  if(u?.kind!=='home'&&['bed','bath','toilet','desk'].includes(type))return {ok:false,msg:'居住用の設備です'};
  if(u?.occupants.length&&from===to&&c.f!==type&&['bed','kitchen','toilet','bath','fridge'].includes(c.f))return {ok:false,msg:'入居中の必須設備は移動または回転してください'};
  if(s.residents.some(r=>!r.outside&&r.use?.f===f&&(r.use.i===from||r.use.i===to)&&r.remaining>0))return {ok:false,msg:'住人が使用中です。使用が終わってから変更してください'};
- let trial={...s,floors:s.floors.slice(),layoutRev:s.layoutRev+1};trial.floors[f]=floor.map(d=>({...d}));let fl=trial.floors[f];if(from!==to){fl[from].f='';fl[from].rot=0}fl[to].f=type;fl[to].rot=((rot%4)+4)%4;
+ let trial={...s,floors:s.floors.slice(),layoutRev:s.layoutRev+1};trial.floors[f]=floor.map(d=>({...d}));let fl=trial.floors[f];if(from!==to){fl[from].f='';fl[from].rot=0}fl[to].f=type;delete fl[to].compactBed;delete fl[to].shortBed;fl[to].rot=((rot%4)+4)%4;
  let owner=u||{id:c.u,floor:f};if(type&&!footprintClear(trial,owner,to))return {ok:false,msg:'壁または家具に重なります。位置・家具の向きを変更してください'};
  if(type&&u&&!['rug','plant','lamp'].includes(type)&&!useOptions(trial,f,to,u.kind==='home'?u.id:0).length)return {ok:false,msg:'家具の使用する側に人が立てる空間がありません'};
  if(type&&s.residents.some(r=>!r.outside&&Number.isInteger(r.navPos)&&np(r.navPos).f===f&&navFree(s,r.navPos,r.home)&&!navFree(trial,r.navPos,r.home)))return {ok:false,msg:'住人のいる場所には置けません'};
- if(u?.kind==='home'&&u.occupants.length){let before=fit(s,u),after=navFit(trial,u);if(after<Math.min(before,u.occupants.length))return {ok:false,msg:'この配置では入居中の人が必要な設備へ行けなくなります'}}
+ if(u?.kind==='home'&&u.occupants.length){let before=fit(s,u),after=navFit(trial,u);if(after<Math.min(before,u.occupants.length))return {ok:false,msg:'この配置では入居中の人が必要な設備へ行けなくなります'};
+ let oldIssues=new Set(layoutIssues(s,u).map(o=>o.i)),newIssues=layoutIssues(trial,u);if(newIssues.some(o=>o.i===to||!oldIssues.has(o.i)))return{ok:false,msg:'この配置では家具への通路が塞がります'};
+ let reachable=navSearch(trial,nCenter(key(0,index(0,HALL))),[],u.id,'lift',true);if(reachable&&s.residents.some(r=>r.home===u.id&&!r.outside&&!r.inLift&&Number.isInteger(r.navPos)&&reachable[r.navPos]===-2))return{ok:false,msg:'住人が部屋から出られなくなります'};
+ }
  return {ok:true}
 }
 function place(s,f,i,type,rot=0){let c=s.floors[f]?.[i];if(!c)return {ok:false,msg:'床を選んでください'};let result=furnitureEditCheck(s,f,i,i,type,rot);if(!result.ok)return result;
- if(type!==c.f&&type&&!charge(s,FURN_COST[type]||30000,'furniture'))return {ok:false,msg:'家具の購入費が不足しています'};if(type!==c.f&&c.f)refund(s,Math.round((FURN_COST[c.f]||30000)*.25));c.f=type;c.rot=((rot%4)+4)%4;touchLayout(s);return {ok:true}}
-function moveFurniture(s,f,a,b,rot){let c=s.floors[f]?.[a];if(!c?.f)return{ok:false,msg:'移動する家具を選んでください'};let type=c.f,r=rot??c.rot??0,check=furnitureEditCheck(s,f,a,b,type,r);if(!check.ok)return check;let dest=s.floors[f][b];if(a!==b){c.f='';c.rot=0}dest.f=type;dest.rot=r;touchLayout(s);return{ok:true}}
+ if(type!==c.f&&type&&!charge(s,FURN_COST[type]||30000,'furniture'))return {ok:false,msg:'家具の購入費が不足しています'};if(type!==c.f&&c.f)refund(s,Math.round((FURN_COST[c.f]||30000)*.25));c.f=type;delete c.compactBed;delete c.shortBed;c.rot=((rot%4)+4)%4;touchLayout(s);return {ok:true}}
+function moveFurniture(s,f,a,b,rot){let c=s.floors[f]?.[a];if(!c?.f)return{ok:false,msg:'移動する家具を選んでください'};let type=c.f,r=rot??c.rot??0,check=furnitureEditCheck(s,f,a,b,type,r);if(!check.ok)return check;let dest=s.floors[f][b];if(a!==b){c.f='';c.rot=0}dest.f=type;delete dest.compactBed;delete dest.shortBed;dest.rot=r;touchLayout(s);return{ok:true}}
 function clearUnit(s,id){let u=unitAt(s,id);if(!u||u.occupants.length)return false;for(let i of unitCells(s,u))s.floors[u.floor][i]={u:0,r:'void',f:''};s.units=s.units.filter(a=>a.id!==id);touchLayout(s);return true}
 const fitCache=new WeakMap();function fit(s,u){let c=fitCache.get(s);if(!c||c.rev!==(s.layoutRev||0)){c={rev:s.layoutRev||0,values:new Map()};fitCache.set(s,c)}if(!c.values.has(u.id))c.values.set(u.id,computeFit(s,u));return c.values.get(u.id)}
 function computeFit(s,u){return navFit(s,u)}
@@ -257,17 +260,19 @@ if(a.r==='stairs'||a.r==='lift'&&mode!=='stairs'){if(f>0)out.push(key(f-1,i));if
 function path(s,start,end,home,mode='lift'){if(start===end)return[];let doors=s.floors.map((_,f)=>planDoors(s,f)),queue=[start],prev=new Map([[start,-1]]);for(let k=0;k<queue.length;k++){for(let n of neighbors(s,queue[k],doors,mode,home,end)){if(prev.has(n))continue;prev.set(n,queue[k]);if(n===end){let p=[];for(let v=n;v!==start;v=prev.get(v))p.unshift(v);return p}queue.push(n)}}return null}
 /* Shared physical floor map. 0.1 model unit = 15 cm. Furniture and walls use the
    same dimensions/orientations for motion and for the rendered scene. */
-const NAV=10,NX=W*NAV+1,NZ=D*NAV+1,NS=NX*NZ,BODY_RADIUS=.115;
+const NAV=10,NX=W*NAV+1,NZ=D*NAV+1,NS=NX*NZ,BODY_RADIUS=.155;
 const FURN_PHYS={
- bed:[.79,.89,0],table:[.64,.64,0],sofa:[.90,.64,-.10],kitchen:[.86,.64,-.12],
+ bed:[.79,1.28,.20],table:[.64,.64,0],sofa:[.90,.64,-.10],kitchen:[.86,.64,-.12],
  fridge:[.67,.68,-.10],toilet:[.44,.58,-.15],bath:[.49,.88,0,-.18],desk:[.89,.52,-.12],
  shelf:[.94,.62,-.12],register:[.95,.79,-.06],bench:[.85,.42,-.08],plant:[.48,.48,0],
  tv:[.89,.47,-.20],wardrobe:[.72,.48,-.20],washer:[.64,.67,-.10],sink:[.57,.49,-.18],
  chair:[.46,.43,0],lamp:[.38,.40,0],counter:[.94,.72,-.10],vending:[.66,.67,-.10],rug:[0,0,0]
 };
-function fAnchor(c,i){let [x,z]=xy(i),r=((c.rot||0)%4+4)%4,a=r*Math.PI/2,oz=FURN_PHYS[c.f]?.[2]||0,ox=FURN_PHYS[c.f]?.[3]||0;return {x:x+.5+Math.sin(a)*oz+Math.cos(a)*ox,z:z+.5+Math.cos(a)*oz-Math.sin(a)*ox,rot:a}}
+function fSpec(c){return c.f==='bed'?(c.compactBed?[.79,.89,0]:c.shortBed?[.79,1.20,.20]:FURN_PHYS.bed):FURN_PHYS[c.f]}
+function bedLength(c){return c?.compactBed ? .89 : c?.shortBed ? 1.20 : 1.28}
+function fAnchor(c,i){let [x,z]=xy(i),r=((c.rot||0)%4+4)%4,a=r*Math.PI/2,oz=fSpec(c)?.[2]||0,ox=fSpec(c)?.[3]||0;return {x:x+.5+Math.sin(a)*oz+Math.cos(a)*ox,z:z+.5+Math.cos(a)*oz-Math.sin(a)*ox,rot:a}}
 function atLocal(c,i,x,z){let a=fAnchor(c,i),C=Math.round(Math.cos(a.rot)),S=Math.round(Math.sin(a.rot));return{x:a.x+C*x+S*z,z:a.z-S*x+C*z}}
-function fBounds(c,i){let p=FURN_PHYS[c.f];if(!p||!p[0])return[];let a=fAnchor(c,i),swap=(c.rot||0)%2!==0,w=swap?p[1]:p[0],h=swap?p[0]:p[1],o=[{x0:a.x-w*.5,x1:a.x+w*.5,z0:a.z-h*.5,z1:a.z+h*.5,type:c.f,i}];if(c.f==='table'||c.f==='desk'){let q=atLocal(c,i,c.f==='desk'?.13:0,.43),cw=swap?.38:.43,ch=swap?.43:.38;o.push({x0:q.x-cw/2,x1:q.x+cw/2,z0:q.z-ch/2,z1:q.z+ch/2,type:'tableChair',i})}return o}
+function fBounds(c,i){let p=fSpec(c);if(!p||!p[0])return[];let a=fAnchor(c,i),swap=(c.rot||0)%2!==0,w=swap?p[1]:p[0],h=swap?p[0]:p[1],o=[{x0:a.x-w*.5,x1:a.x+w*.5,z0:a.z-h*.5,z1:a.z+h*.5,type:c.f,i}];if(c.f==='table'||c.f==='desk'){let q=atLocal(c,i,c.f==='desk'?.13:0,.43),cw=swap?.38:.43,ch=swap?.43:.38;o.push({x0:q.x-cw/2,x1:q.x+cw/2,z0:q.z-ch/2,z1:q.z+ch/2,type:'tableChair',i})}return o}
 function nid(f,x,z){return f*NS+Math.round(z*NAV)*NX+Math.round(x*NAV)}
 function np(n){let f=Math.floor(n/NS),i=n%NS;return{f,x:(i%NX)/NAV,z:Math.floor(i/NX)/NAV}}
 function nCell(p){return key(p.f,index(clamp(Math.floor(p.x),0,W-1),clamp(Math.floor(p.z),0,D-1)))}
@@ -276,7 +281,7 @@ const navCache=new WeakMap();
 function navigation(s){let old=navCache.get(s);if(old?.rev===s.layoutRev&&old.floors===s.floors.length)return old;
 let free=new Uint8Array(NS*s.floors.length),obstacles=[],doors=s.floors.map((_,f)=>planDoors(s,f));
 function mark(f,b){let x0=Math.max(0,Math.ceil((b.x0-BODY_RADIUS)*NAV-1e-7)),x1=Math.min(NX-1,Math.floor((b.x1+BODY_RADIUS)*NAV+1e-7)),z0=Math.max(0,Math.ceil((b.z0-BODY_RADIUS)*NAV-1e-7)),z1=Math.min(NZ-1,Math.floor((b.z1+BODY_RADIUS)*NAV+1e-7));obstacles[f].push(b);for(let z=z0;z<=z1;z++)free.fill(0,f*NS+z*NX+x0,f*NS+z*NX+x1+1)}
-function wall(f,x,z,dx,dz,door){let cx=x+.5+dx*.5,cz=z+.5+dz*.5;let a=door?[[-.5,-.255],[.255,.5]]:[[-.5,.5]];for(let [lo,hi] of a){mark(f,dz?{x0:cx+lo,x1:cx+hi,z0:cz-.053,z1:cz+.053,type:'wall'}:{x0:cx-.053,x1:cx+.053,z0:cz+lo,z1:cz+hi,type:'wall'})}}
+function wall(f,x,z,dx,dz,door){let cx=x+.5+dx*.5,cz=z+.5+dz*.5;let a=door?[[-.5,-.30],[.30,.5]]:[[-.5,.5]];for(let [lo,hi] of a){mark(f,dz?{x0:cx+lo,x1:cx+hi,z0:cz-.053,z1:cz+.053,type:'wall'}:{x0:cx-.053,x1:cx+.053,z0:cz+lo,z1:cz+hi,type:'wall'})}}
 for(let f=0;f<s.floors.length;f++){let fl=s.floors[f];obstacles[f]=[];for(let z=0;z<NZ;z++)for(let x=0;x<NX;x++){if(x===0||x===NX-1||z===0||z===NZ-1)continue;let i=index(Math.floor(x/NAV),Math.floor(z/NAV));if(fl[i]?.r!=='void')free[f*NS+z*NX+x]=1}
  for(let i=0;i<fl.length;i++){let a=fl[i];if(a.r==='void')continue;let [x,z]=xy(i);for(let b of fBounds(a,i))mark(f,b);
  for(let [j,dx,dz] of [[z>0?i-W:-1,0,-1],[x<W-1?i+1:-1,1,0],[z<D-1?i+W:-1,0,1],[x>0?i-1:-1,-1,0]]){let b=fl[j];if(b&&b.r!=='void'&&j<i)continue;if(!b||b.r==='void'||a.u!==b.u||a.u&&a.r!==b.r){let door=j>=0&&doors[f].has(Math.min(i,j)+':'+Math.max(i,j));wall(f,x,z,dx,dz,door)}}}
@@ -292,7 +297,7 @@ let size=NS*s.floors.length,prev=new Int32Array(size);prev.fill(-2);prev[start]=
 while(head<tail){let n=queue[head++];if(g.has(n)&&!all){let path=[];for(let q=n;prev[q]!==-1;q=prev[q])path.unshift(q);return {end:n,path}}for(let q of navNeighbors(s,n,home,mode,vertical)){if(avoid?.has(q)||prev[q]!==-2)continue;prev[q]=n;queue[tail++]=q}}
 return all?prev:null}
 function navPath(s,start,end,home,mode='lift'){return navSearch(s,start,new Set([end]),home,mode)?.path??null}
-function useOptions(s,f,i,home){let fl=s.floors[f],c=fl[i],p=FURN_PHYS[c?.f];if(!p||!p[0])return[];let type=c.f,a=fAnchor(c,i),side=[],r=a.rot;
+function useOptions(s,f,i,home){let fl=s.floors[f],c=fl[i],p=c&&fSpec(c);if(!p||!p[0])return[];let type=c.f,a=fAnchor(c,i),side=[],r=a.rot;
 const add=(x,z,poseX,poseZ,yaw,mode,sideName)=>side.push({x,z,poseX,poseZ,yaw,mode,sideName});
 if(type==='bed'){for(let side of [-1,1])add(side*(p[0]/2+BODY_RADIUS+.06),0,0,0,r,'bed',side<0?'左':'右');add(0,p[1]/2+BODY_RADIUS+.06,0,0,r,'bed','足元')}
 else if(type==='bath'){add(p[0]/2+BODY_RADIUS+.045,0,0,.03,r,'bath','右')}
@@ -310,10 +315,10 @@ out.push({node:k,f,i,type,side:t.sideName,yaw:t.yaw,mode:t.mode,approach:{x,z},p
 return out.sort((a,b)=>Math.hypot(a.approach.x-fAnchor(c,i).x,a.approach.z-fAnchor(c,i).z)-Math.hypot(b.approach.x-fAnchor(c,i).x,b.approach.z-fAnchor(c,i).z))
 }
 function navFit(s,u){if(u.kind!=='home'||!access(s,u).length)return 0;let start=nCenter(key(0,index(0,HALL))),prev=navSearch(s,start,[],u.id,'lift',true);if(!prev)return 0;let usable=t=>furniture(s,u,t).filter(i=>useOptions(s,u.floor,i,u.id).some(o=>prev[o.node]!==-2));return ['kitchen','fridge','bath','toilet'].every(t=>usable(t).length)?usable('bed').length:0}
-function ensureNav(s,r){let n=Number.isInteger(r.navPos)?r.navPos:nCenter(r.n);if(navFree(s,n,r.home)){r.navPos=n;return n}let p=np(n);let next=nearestNav(s,n,r.home,p.x,p.z,q=>{let c=s.floors[q.f]?.[nCell(q)%(W*D)];return c?.u===r.home||!c?.u});if(next===null){let u=unitAt(s,r.home);for(let i of unitCells(s,u||{floor:p.f,id:0})){let a=nCenter(key(u?.floor??p.f,i));if(navFree(s,a,r.home)){next=a;break}}}if(next!==null){r.navPos=next;r.n=nCell(np(next))}return next}
+function ensureNav(s,r){let fresh=!Number.isInteger(r.navPos),n=fresh?nCenter(r.n):r.navPos;if(navFree(s,n,r.home)&&(!fresh||!bodyBlocked(s,r,n))){r.navPos=n;return n}let p=np(n);let next=nearestNav(s,n,r.home,p.x,p.z,q=>{let c=s.floors[q.f]?.[nCell(q)%(W*D)];return (c?.u===r.home||!c?.u)&&(!fresh||!bodyBlocked(s,r,nid(q.f,q.x,q.z)))});if(next===null){let u=unitAt(s,r.home);for(let i of unitCells(s,u||{floor:p.f,id:0})){let a=nCenter(key(u?.floor??p.f,i));if(navFree(s,a,r.home)&&(!fresh||!bodyBlocked(s,r,a))){next=a;break}}}if(next!==null){r.navPos=next;r.n=nCell(np(next))}return next}
 function beginMotion(r,points){r.motionSeq=(r.motionSeq||0)+1;r.motion=points}
 function applyNavPosition(r,n){r.navPos=n;r.n=nCell(np(n))}
-function bodyPosition(r){if(!Number.isInteger(r.navPos)||r.outside||r.inLift)return null;return activeUse(r)?{f:r.use.f,x:r.use.pose.x,z:r.use.pose.z}:np(r.navPos)}
+function bodyPosition(r){if(!Number.isInteger(r.navPos)||r.outside||r.inLift)return null;if(r.liftWaiting&&r.liftWaitPos)return r.liftWaitPos;return activeUse(r)?{f:r.use.f,x:r.use.pose.x,z:r.use.pose.z}:np(r.navPos)}
 function bodyBlocked(s,r,node){let p=np(node);return s.residents.some(q=>{if(q===r)return false;let b=bodyPosition(q);return b&&b.f===p.f&&Math.hypot(b.x-p.x,b.z-p.z)<.225})}
 function occupiedNav(s,r){let set=new Set();for(let q of s.residents){if(q===r)continue;let b=bodyPosition(q);if(!b)continue;let cx=Math.round(b.x*NAV),cz=Math.round(b.z*NAV);for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++){let x=(cx+dx)/NAV,z=(cz+dz)/NAV;if(x<=0||z<=0||x>=W||z>=D||Math.hypot(x-b.x,z-b.z)>=.235)continue;set.add(nid(b.f,x,z))}}return set}
 function chooseUse(s,r,f,i,act,dur){let start=ensureNav(s,r);if(start===null)return false;let opts=useOptions(s,f,i,r.home);if(!opts.length)return false;let result=navSearch(s,start,new Set(opts.map(o=>o.node)),r.home);if(!result)return false;let use=opts.find(o=>o.node===result.end);r.use=use;assignRoute(s,r,result.path,key(f,i),act,dur);return true}
@@ -330,7 +335,7 @@ for(let q of navigation(s).obstacles[u.floor]){if(q.i===i)continue;if(b.x0<q.x1-
 }return true}
 function candidateCells(s,u,t){let preferred={bed:['bed'],bath:['bath'],toilet:['toilet'],kitchen:['kitchen'],fridge:['kitchen'],table:['living'],sofa:['living'],tv:['living'],desk:['bed','study','living'],wardrobe:['bed','entry','living'],sink:['bath','toilet','kitchen'],washer:['bath','kitchen','living'],chair:['living','bed','study'],rug:['living'],lamp:['living','bed'],plant:['living','entry']}[t]||['living'];let fl=s.floors[u.floor];return unitCells(s,u).filter(i=>!fl[i].f&&preferred.includes(fl[i].r)).map(i=>({i,pref:preferred.indexOf(fl[i].r)}))}
 function arrangeFurniture(s,u,bedCount,items=[],variant=0){
- let fl=s.floors[u.floor],cells=unitCells(s,u),original=cells.map(i=>({i,c:{...fl[i]}}));for(let i of cells){fl[i].f='';fl[i].rot=0}touchLayout(s);
+ let fl=s.floors[u.floor],cells=unitCells(s,u),original=cells.map(i=>({i,c:{...fl[i]}}));for(let i of cells){fl[i].f='';fl[i].rot=0;delete fl[i].compactBed;delete fl[i].shortBed}touchLayout(s);
  let placed=[],needed=['toilet','bath','kitchen','fridge',...Array.from({length:bedCount},()=> 'bed'),'table'],extra=items.filter(x=>!['toilet','bath','kitchen','fridge','bed','table'].includes(x));
  if(!extra.length)extra=['sofa','tv','wardrobe','desk','plant','lamp','rug'];
  let seed=(u.id*37+variant*53)%503;function candidates(t){let a=[];for(let {i,pref} of candidateCells(s,u,t)){let [x,z]=xy(i);for(let rot=0;rot<4;rot++){let r=rot*Math.PI/2,backX=x-Math.round(Math.sin(r)),backZ=z-Math.round(Math.cos(r)),back=backX<0||backZ<0||backX>=W||backZ>=D?null:fl[index(backX,backZ)];let wall=!back||back.u!==u.id||back.r!==fl[i].r;let rand=((i*137+rot*83+seed*71+t.charCodeAt(0)*17)%997)/997;let score=(wall?0:5)+pref*4+rand*2; if(t==='table'||t==='rug')score-=wall?0:3;a.push({i,rot,score})}}return a.sort((a,b)=>a.score-b.score)}
@@ -367,7 +372,8 @@ let start=ensureNav(s,r);if(start===null)return false;let target=nearestNav(s,nC
 function goFurniture(s,r,type,action,dur){let u=unitAt(s,r.home),fs=furniture(s,u,type);if(!fs.length)return false;let used=s.residents.filter(a=>a.id!==r.id&&a.target!==null).map(a=>a.target);for(let i of fs){if(used.includes(key(u.floor,i)))continue;if(type==='sofa'&&action==='テレビ'&&!furniture(s,u,'tv').some(t=>tvCompatible(s,u,i,t)))continue;if(chooseUse(s,r,u.floor,i,action,dur))return true}return false}
 function gotoShop(s,r,kind='grocery'){let candidates=s.units.filter(u=>operational(s,u)&&u.kind===kind&&(u.stock??24)>0).sort((a,b)=>Math.abs(a.floor-unitAt(s,r.home).floor)-Math.abs(b.floor-unitAt(s,r.home).floor));if(s.minute>=480&&s.minute<1260){for(let u of candidates){let f=furniture(s,u,'shelf')[0];if(go(s,r,key(u.floor,f),'商品を選ぶ',7)){r.shoppingKind=kind;r.shoppingUnit=u.id;return true}}}
 return kind==='grocery'&&go(s,r,key(0,index(0,HALL)),'外で買い物',30)}
-function finish(s,r){let u=unitAt(s,r.home);switch(r.action){case '商品を選ぶ':{let shop=unitAt(s,r.shoppingUnit),pos=shop&&furniture(s,shop,'register')[0];if(shop&&go(s,r,key(shop.floor,pos),r.shoppingKind==='grocery'?'買い物':r.shoppingKind==='cafe'?'カフェ':'日用品の買い物',6))return;break}case '食事':u.prepared=Math.max(0,(u.prepared||0)-1);break;case '買い物':case '外で買い物':r.outside=false;r.shopDay=s.day;if(payHousehold(s,u,1800,r.id)!==1800)break;u.stock+=10;s.visits++;if(r.action==='買い物'){let shop=unitAt(s,r.shoppingUnit||residentRoom(s,r).u);if(shop){shop.customers++;shop.sales+=1800;shop.stock=Math.max(0,(shop.stock??24)-1)}}break;case 'カフェ':case '日用品の買い物':{let shop=unitAt(s,r.shoppingUnit||residentRoom(s,r).u);if(shop){let price=r.action==='カフェ'?750:1200;if(payHousehold(s,u,price,r.id)!==price)break;shop.customers++;shop.sales+=price;shop.stock=Math.max(0,(shop.stock??24)-1);s.visits++}if(r.action==='カフェ'){r.cafeDay=s.day;r.needs.food=clamp(r.needs.food+35);r.needs.fun=clamp(r.needs.fun+25)}else{r.dailyDay=s.day;r.needs.fun=clamp(r.needs.fun+12)}break}case '出勤':case '登校':if(!r.outside){r.workDay=s.day;r.outside=true;r.remaining=Math.max(20,(r.shiftEnd??1080)-s.minute);r.action='外出中';return}break;case '外出中':r.outside=false;r.money+=r.job==='学生'?0:4000;break}
+function enterBuilding(s,r){let n=nCenter(key(0,index(0,HALL)));if(bodyBlocked(s,r,n)){r.remaining=1;return false}r.outside=false;applyNavPosition(r,n);return true}
+function finish(s,r){if(r.use&&!r.route.length&&!r.outside&&bodyBlocked(s,r,r.use.node)){r.remaining=1;return}let u=unitAt(s,r.home);switch(r.action){case '商品を選ぶ':{let shop=unitAt(s,r.shoppingUnit),pos=shop&&furniture(s,shop,'register')[0];if(shop&&go(s,r,key(shop.floor,pos),r.shoppingKind==='grocery'?'買い物':r.shoppingKind==='cafe'?'カフェ':'日用品の買い物',6))return;break}case '食事':u.prepared=Math.max(0,(u.prepared||0)-1);break;case '買い物':case '外で買い物':if(r.outside&&!enterBuilding(s,r))return;r.outside=false;r.shopDay=s.day;if(payHousehold(s,u,1800,r.id)!==1800)break;u.stock+=10;s.visits++;if(r.action==='買い物'){let shop=unitAt(s,r.shoppingUnit||residentRoom(s,r).u);if(shop){shop.customers++;shop.sales+=1800;shop.stock=Math.max(0,(shop.stock??24)-1)}}break;case 'カフェ':case '日用品の買い物':{let shop=unitAt(s,r.shoppingUnit||residentRoom(s,r).u);if(shop){let price=r.action==='カフェ'?750:1200;if(payHousehold(s,u,price,r.id)!==price)break;shop.customers++;shop.sales+=price;shop.stock=Math.max(0,(shop.stock??24)-1);s.visits++}if(r.action==='カフェ'){r.cafeDay=s.day;r.needs.food=clamp(r.needs.food+35);r.needs.fun=clamp(r.needs.fun+25)}else{r.dailyDay=s.day;r.needs.fun=clamp(r.needs.fun+12)}break}case '出勤':case '登校':if(!r.outside){r.workDay=s.day;r.outside=true;r.remaining=Math.max(20,(r.shiftEnd??1080)-s.minute);r.action='外出中';return}break;case '外出中':if(!enterBuilding(s,r))return;r.money+=r.job==='学生'?0:4000;break}
 r.action='待機';r.remaining=0;r.target=null;r.route=[];r.navRoute=[];r.use=null}
 function decision(s,r){let n=r.needs,t=s.minute,u=unitAt(s,r.home);if(r.outside)return;
 if(n.toilet<24&&goFurniture(s,r,'toilet','トイレ',8))return;
@@ -390,11 +396,11 @@ function liftTick(s){let ev=s.elevator??={floor:0,door:0,target:null,riders:[],q
 if(ev.door>0){ev.door--;return;}
 if(ev.target===null){let target=ev.riders[0]?.to??ev.queue[0]?.from;if(target===undefined)return;ev.target=target}
 if(ev.floor!==ev.target){ev.floor+=Math.sign(ev.target-ev.floor);for(let q of ev.riders){let r=s.residents.find(a=>a.id===q.id);if(r){applyNavPosition(r,nCenter(key(ev.floor,index(1,HALL))));beginMotion(r,[r.navPos])}}return;}
-for(let q of ev.riders.filter(q=>q.to===ev.floor)){let r=s.residents.find(a=>a.id===q.id);if(r){r.inLift=false;applyNavPosition(r,nCenter(key(ev.floor,index(1,HALL))));beginMotion(r,[r.navPos])}}
-ev.riders=ev.riders.filter(q=>q.to!==ev.floor);let room=4-ev.riders.length;
-for(let q of ev.queue.filter(q=>q.from===ev.floor).slice(0,room)){let r=s.residents.find(a=>a.id===q.id);if(r){r.liftWaiting=false;r.inLift=true;ev.riders.push(q)}ev.queue=ev.queue.filter(a=>a.id!==q.id)}
+let exitNode=nCenter(key(ev.floor,index(1,HALL))),exited=new Set();for(let q of ev.riders.filter(q=>q.to===ev.floor)){let r=s.residents.find(a=>a.id===q.id);if(r&&!bodyBlocked(s,r,exitNode)){r.inLift=false;applyNavPosition(r,exitNode);beginMotion(r,[r.navPos]);exited.add(q.id);break}}
+ev.riders=ev.riders.filter(q=>!exited.has(q.id));if(ev.riders.some(q=>q.to===ev.floor)){ev.target=ev.floor;ev.door=1;return}let room=4-ev.riders.length;
+for(let q of ev.queue.filter(q=>q.from===ev.floor).slice(0,room)){let r=s.residents.find(a=>a.id===q.id);if(r){r.liftWaiting=false;delete r.liftWaitPos;r.inLift=true;ev.riders.push(q)}ev.queue=ev.queue.filter(a=>a.id!==q.id)}
 ev.target=ev.riders[0]?.to??ev.queue[0]?.from??null;ev.door=1}
-function liftRequest(s,r,next){let f=Math.floor(r.n/(W*D));if(r.n%(W*D)!==index(1,HALL))return false;let to=Math.floor(next/(W*D));while(r.navRoute?.length){let q=np(r.navRoute[0]);if(q.x!==1.5||q.z!==HALL+.5||q.f===f)break;to=q.f;r.navRoute.shift();r.route.shift()}let ev=s.elevator??={floor:0,door:0,target:null,riders:[],queue:[]};r.liftWaiting=true;ev.queue.push({id:r.id,from:f,to});return true}
+function liftRequest(s,r,next){let f=Math.floor(r.n/(W*D));if(r.n%(W*D)!==index(1,HALL))return false;let to=Math.floor(next/(W*D));while(r.navRoute?.length){let q=np(r.navRoute[0]);if(q.x!==1.5||q.z!==HALL+.5||q.f===f)break;to=q.f;r.navRoute.shift();r.route.shift()}let ev=s.elevator??={floor:0,door:0,target:null,riders:[],queue:[]};r.liftWaiting=true;let points=[];for(let x of [2.1,2.4,2.7,3.0])for(let z of [HALL+.25,HALL+.75])points.push(nid(f,x,z));let waiting=points.find(n=>navFree(s,n,r.home)&&!bodyBlocked(s,r,n));if(waiting!==undefined)r.liftWaitPos=np(waiting);else r.liftWaitPos={f,x:2.1,z:HALL+.5};ev.queue.push({id:r.id,from:f,to});return true}
 function uFor(s,r){return unitAt(s,r.home)}
 function tick(s,minutes=1){for(let mm=0;mm<minutes;mm++){s.minute++;if(s.minute>=1440){s.minute=0;s.day++;s.waits=Math.floor(s.waits*.4);s.travelSteps=Math.floor((s.travelSteps||0)*.4);dayAccounts(s);dailyTenants(s);for(let a of s.applicants)a.age++;s.applicants=s.applicants.filter(a=>a.age<5);addLog(s,'新しい一日が始まりました。')}
 if(s.minute===480){for(let u of s.units.filter(a=>a.kind!=='home'))u.stock=Math.max(u.stock||0,16+furniture(s,u,'shelf').length*8)}if(s.minute%60===0){let sc=score(s);if(s.minute>=480&&s.minute<=1200&&s.minute%(sc.total>=75?120:sc.total>=50?180:360)===0&&s.applicants.length<40)s.applicants.push(newApplicant(s));admit(s)}
@@ -431,9 +437,26 @@ function repairAutoLayouts(s){let repaired=0;for(let u of s.units){let fl=s.floo
 for(let [i,r,fn,rot] of a.after){fl[i].f=fn;fl[i].rot=rot}u.autoLayoutRev=6;repaired++;}
 if(repaired)touchLayout(s);return repaired;
 }
-function demo(){let s=makeWorld();s.designFree=true;for(let f=0;f<2;f++){furnished(s,f,2,1,7,4);furnished(s,f,8,1,14,4);furnished(s,f,2,6,7,10);if(f===1){let u=furnished(s,f,8,6,14,10);if(u){let i=unitCells(s,u).find(i=>s.floors[f][i].r==='bed'&&!s.floors[f][i].f);if(i!==undefined)s.floors[f][i].f='bed';touchLayout(s)}}} let shop=addUnit(s,0,index(8,6),index(14,10),'grocery').u;s.floors[0][index(10,7)].f='shelf';s.floors[0][index(12,7)].f='shelf';s.floors[0][index(14,7)].f='shelf';s.floors[0][index(11,10)].f='register';s.floors[0][index(14,10)].f='counter';touchLayout(s);repairAutoLayouts(s);for(let i=0;i<8;i++)s.applicants.push(newApplicant(s));admit(s);for(let r of s.residents){let u=unitAt(s,r.home),available=unitCells(s,u).filter(i=>s.floors[u.floor][i].r==='living'&&!s.floors[u.floor][i].f);if(available.length){r.n=key(u.floor,available[r.id%available.length]);delete r.navPos;let p=np(nCenter(r.n)),n=nearestNav(s,nCenter(r.n),r.home,p.x,p.z,q=>s.floors[q.f]?.[nCell(q)%(W*D)]?.u===u.id&&!bodyBlocked(s,r,nid(q.f,q.x,q.z)));if(n!==null)applyNavPosition(r,n);r.action='待機'}}delete s.designFree;s.fin={spent:0,history:[],last:null};return s}
-function migrate(data){if(!data||![1,2].includes(data.v)||!Array.isArray(data.floors)||!data.floors.length||data.floors.length>20||!data.floors.every(f=>Array.isArray(f)&&f.length===W*D)||!Array.isArray(data.units)||!Array.isArray(data.residents)||!Array.isArray(data.applicants))throw Error('保存データの形式が不正です');data.v=2;let oldNav=!data.navVersion;data.navVersion=6;delete data.designFree;data.fin??={spent:0,history:[],last:null};data.elevator??={floor:0,door:0,target:null,riders:[],queue:[]};data.doors??={};data.travelSteps??=0;data.layoutRev=(data.layoutRev||0)+(oldNav?1:0);if(oldNav){data.elevator.riders=[];data.elevator.queue=[];data.elevator.target=null;data.elevator.door=0;}for(let u of data.units){u.style??=u.id%4;u.prepared??=0;if(u.kind==='home'&&u.occupants.length){if(u.leaseSince===undefined||oldNav)u.legacyLease=true;u.leaseSince??=data.day;u.leaseBudget??=Math.max(u.rent,85000);u.badDays??=0;}if(u.kind!=='home'&&!(u.stock>0))u.stock=24}if(oldNav)repairAutoLayouts(data);for(let r of data.residents){if(!Number.isInteger(r.navPos)||oldNav){r.route=[];r.navRoute=[];r.use=null;r.target=null;if(!r.outside){r.action='待機';r.remaining=0}r.liftWaiting=false;r.inLift=false;delete r.navPos;}r.history??=[];r.hobby??=['読書','テレビ','散歩','料理'][r.id%4];r.bedTime??=1260+r.id%4*35;r.wake??=360+r.id%5*15;r.liftMinutes??=0}return data}
-if(typeof module!=='undefined')module.exports={W,D,HALL,ROOM,FURN,SHOP,xy,index,key,makeWorld,demo,addUnit,roomPaint,place,furnitureEditCheck,moveFurniture,clearUnit,fit,operational,addFloor,planDoors,path,admit,newApplicant,tick,score,unitAt,unitCells,furniture,access,hallPaint,touchLayout,setDoor,rectangle,migrate,canExpand,dayAccounts,HOME_PLANS,templateLayout,addTemplateUnit,applicantReason,assessHousehold,householdCash,payHousehold,dailyTenants,repairAutoLayouts,arrangeFurniture,layoutIssues,layoutAccess,footprintClear,navFit,navPath,navSearch,navFree,navigation,useOptions,nid,np,nCell,nCenter,fAnchor,fBounds,ensureNav,activeUse,interactionCell,tvCompatible,bodyPosition,bodyBlocked,go,goFurniture,FURN_COST,FLOOR_COST};
+function upgradeBeds(s){
+ if(s.bedVersion===1)return false;
+ // Preserve user-edited plans. Only regenerate known factory layouts, with the original bedroom cells retained.
+ for(let u of s.units.filter(u=>u.kind==='home')){let fl=s.floors[u.floor],cells=unitCells(s,u),beds=cells.filter(i=>fl[i].f==='bed');if(!beds.length)continue;
+ let sig=JSON.stringify(cells.map(i=>[i,fl[i].r,fl[i].f||'',fl[i].rot||0])),patterns=[ORIGINAL_AUTO_LAYOUTS[u.name],...(LEGACY_AUTO_LAYOUTS[u.name]||[])];
+ let own=new Set(cells),editedDoor=Object.keys(s.doors?.[u.floor]||{}).some(k=>k.split(':').map(Number).some(x=>own.has(x)));
+ if(!editedDoor&&patterns.some(a=>a&&a.floor===u.floor&&JSON.stringify(a.after)===sig)){
+   let items=cells.map(i=>fl[i].f).filter(Boolean),r=arrangeFurniture(s,u,beds.length,items,8);
+   if(r.ok){u.autoLayoutRev=61;let placedBeds=cells.filter(i=>fl[i].f==='bed');for(let i of placedBeds)for(let j of placedBeds){if(i>=j)continue;let a=fBounds(fl[i],i)[0],b=fBounds(fl[j],j)[0],xgap=Math.max(a.x0-b.x1,b.x0-a.x1),zgap=Math.max(a.z0-b.z1,b.z0-a.z1);if(xgap>=.27&&xgap<.39&&zgap<-.3||zgap>=.27&&zgap<.39&&xgap<-.3){fl[i].shortBed=true;fl[j].shortBed=true;touchLayout(s)}}continue}
+ }
+ // Existing bespoke placements remain in place; expand individual beds only where the room and access permit it.
+ for(let i of beds)fl[i].compactBed=true;touchLayout(s);
+ let baseline=navFit(s,u);
+ for(let i of beds){delete fl[i].compactBed;touchLayout(s);if(!footprintClear(s,u,i)||navFit(s,u)<baseline){fl[i].compactBed=true;touchLayout(s)}}
+ }
+ s.bedVersion=1;return true;
+}
+function demo(){let s=makeWorld();s.designFree=true;for(let f=0;f<2;f++){furnished(s,f,2,1,7,4);furnished(s,f,8,1,14,4);furnished(s,f,2,6,7,10);if(f===1){let u=furnished(s,f,8,6,14,10);if(u){let i=unitCells(s,u).find(i=>s.floors[f][i].r==='bed'&&!s.floors[f][i].f);if(i!==undefined)s.floors[f][i].f='bed';touchLayout(s)}}} let shop=addUnit(s,0,index(8,6),index(14,10),'grocery').u;s.floors[0][index(10,7)].f='shelf';s.floors[0][index(12,7)].f='shelf';s.floors[0][index(14,7)].f='shelf';s.floors[0][index(11,10)].f='register';s.floors[0][index(14,10)].f='counter';touchLayout(s);repairAutoLayouts(s);upgradeBeds(s);for(let i=0;i<8;i++)s.applicants.push(newApplicant(s));admit(s);for(let r of s.residents){let u=unitAt(s,r.home),available=unitCells(s,u).filter(i=>s.floors[u.floor][i].r==='living'&&!s.floors[u.floor][i].f);if(available.length){r.n=key(u.floor,available[r.id%available.length]);delete r.navPos;let p=np(nCenter(r.n)),n=nearestNav(s,nCenter(r.n),r.home,p.x,p.z,q=>s.floors[q.f]?.[nCell(q)%(W*D)]?.u===u.id&&!bodyBlocked(s,r,nid(q.f,q.x,q.z)));if(n!==null)applyNavPosition(r,n);r.action='待機'}}delete s.designFree;s.fin={spent:0,history:[],last:null};return s}
+function migrate(data){if(!data||![1,2].includes(data.v)||!Array.isArray(data.floors)||!data.floors.length||data.floors.length>20||!data.floors.every(f=>Array.isArray(f)&&f.length===W*D)||!Array.isArray(data.units)||!Array.isArray(data.residents)||!Array.isArray(data.applicants))throw Error('保存データの形式が不正です');data.v=2;let oldNav=!data.navVersion;data.navVersion=6;delete data.designFree;data.fin??={spent:0,history:[],last:null};data.elevator??={floor:0,door:0,target:null,riders:[],queue:[]};data.doors??={};data.travelSteps??=0;data.layoutRev=(data.layoutRev||0)+(oldNav?1:0);if(oldNav){data.elevator.riders=[];data.elevator.queue=[];data.elevator.target=null;data.elevator.door=0;}for(let u of data.units){u.style??=u.id%4;u.prepared??=0;if(u.kind==='home'&&u.occupants.length){if(u.leaseSince===undefined||oldNav)u.legacyLease=true;u.leaseSince??=data.day;u.leaseBudget??=Math.max(u.rent,85000);u.badDays??=0;}if(u.kind!=='home'&&!(u.stock>0))u.stock=24}if(oldNav)repairAutoLayouts(data);let upgradedBeds=upgradeBeds(data);if(upgradedBeds){data.elevator.riders=[];data.elevator.queue=[];data.elevator.target=null;data.elevator.door=0;}for(let r of data.residents){if(!Number.isInteger(r.navPos)||oldNav||upgradedBeds){r.route=[];r.navRoute=[];r.use=null;r.target=null;if(!r.outside){r.action='待機';r.remaining=0}r.liftWaiting=false;r.inLift=false;delete r.liftWaitPos;delete r.navPos;}r.history??=[];r.hobby??=['読書','テレビ','散歩','料理'][r.id%4];r.bedTime??=1260+r.id%4*35;r.wake??=360+r.id%5*15;r.liftMinutes??=0}if(oldNav||upgradedBeds)for(let r of data.residents)if(!r.outside)ensureNav(data,r);return data}
+if(typeof module!=='undefined')module.exports={W,D,HALL,ROOM,FURN,SHOP,xy,index,key,makeWorld,demo,addUnit,roomPaint,place,furnitureEditCheck,moveFurniture,clearUnit,fit,operational,addFloor,planDoors,path,admit,newApplicant,tick,score,unitAt,unitCells,furniture,access,hallPaint,touchLayout,setDoor,rectangle,migrate,canExpand,dayAccounts,HOME_PLANS,templateLayout,addTemplateUnit,applicantReason,assessHousehold,householdCash,payHousehold,dailyTenants,repairAutoLayouts,arrangeFurniture,layoutIssues,layoutAccess,footprintClear,navFit,navPath,navSearch,navFree,navigation,useOptions,nid,np,nCell,nCenter,fAnchor,fBounds,bedLength,upgradeBeds,ensureNav,activeUse,interactionCell,tvCompatible,bodyPosition,bodyBlocked,go,goFurniture,FURN_COST,FLOOR_COST};
 
 </script>
 <script>
@@ -473,6 +496,7 @@ else{let m=new THREE.Mesh(a.geo,material);m.scale.copy(s);m.position.set(x,y,z);
 function furnitureDraw(c,x,z,y,sty,group=structure){let name=c.f;if(name==='sofa')name=(sty===styles[1]||sty===styles[3])?'sofa2':'sofa';if(name==='table')name='table';if(name==='bed')name='bedframe';if(name==='wardrobe')name='wardrobe2';if(name==='tv')name='counter'; // wide sideboards are not wardrobes
 if(name==='shelf'&&c.r==='store')return false; // stocked store shelf, not a bookcase
 let ry=(c.rot||0)*Math.PI/2;
+if(c.f==='bed'&&group!==structure){let L=bedLength(c),half=L*.5,cos=Math.cos(ry),sin=Math.sin(ry),B=(a,h,d,w,ht,l,m)=>{let o=mesh('rounded',m,x+cos*a+sin*d,y+h,z-sin*a+cos*d,w,ht,l);o.rotation.y=ry;group.add(o)};B(0,.14,0,.76,.13,L-.02,mat(sty.wood,'woodpanel'));B(0,.37,-half+.055,.78,.48,.095,mat(sty.sofa,'fabric'));B(0,.27,.025,.73,.17,L-.11,mat('#e8e2d6','fabric'));B(0,.385,-half+.19,.52,.075,.23,mat('#f2ece2'));return true}
 if(c.f==='kitchen'&&furnitureMeshes.has('kitchenSink')){let ax=Math.cos(ry)*.205,az=-Math.sin(ry)*.205;let old=meshSizes.kitchen;meshSizes.kitchen=[.41,.69,.61];modelInstance('kitchen',x-ax,y,z-az,ry,group);meshSizes.kitchen=old;modelInstance('kitchenSink',x+ax,y,z+az,ry,group);return true}
 if(['bed','sofa','kitchen','fridge','tv','desk','table','wardrobe','toilet'].includes(c.f)&&group===structure){
 let C=Math.cos(ry),S=Math.sin(ry);
@@ -480,7 +504,7 @@ const B=(a,b,d,w,h,l,m)=>addShape('rounded',m,x+C*a+S*d,y+b,z-S*a+C*d,w,h,l,ry);
 const K=(a,b,d,w,h,l,m)=>addShape('box',m,x+C*a+S*d,y+b,z-S*a+C*d,w,h,l,ry);
 let upholstery=mat(sty.sofa,'fabric'),linen=mat('#e8e2d6','fabric'),timber=mat(sty.wood,'woodpanel'),charcoal=mat('#45494a'),cab=mat('#e3d6bf','woodpanel'),white=mat('#f2ece2'),screen=mat('#1e292d','',.30),silver=mat('#c9cecb','',.28);
 function legs(w,l,h){for(let a of [-w/2,w/2])for(let d of [-l/2,l/2])K(a,h/2,d,.045,h,.045,charcoal)}
-if(c.f==='bed'){legs(.65,.76,.12);B(0,.14,0,.76,.13,.87,timber);B(0,.37,-.395,.78,.48,.095,upholstery);B(0,.27,0,.73,.17,.81,linen);B(0,.38,-.24,.52,.10,.25,white);B(0,.37,.15,.74,.09,.49,upholstery);B(0,.40,.35,.74,.038,.12,mat(sty.rug,'fabric'));return true}
+if(c.f==='bed'){let L=bedLength(c),half=L*.5;legs(.65,L-.15,.12);B(0,.14,0,.76,.13,L-.02,timber);B(0,.37,-half+.055,.78,.48,.095,upholstery);B(0,.27,.025,.73,.17,L-.11,linen);B(0,.385,-half+.19,.52,.075,.23,white);let z0=-half+.30,z1=half-.035;B(0,.363,(z0+z1)*.5,.70,.018,z1-z0,upholstery);B(0,.38,half-.08,.70,.025,.10,mat(sty.rug,'fabric'));return true}
 if(c.f==='sofa'){legs(.78,.45,.13);B(0,.19,0,.90,.20,.59,upholstery);B(0,.45,-.238,.90,.35,.13,upholstery);
 for(let a of [-.38,.38])B(a,.355,0,.135,.28,.60,upholstery);
 for(let a of [-.19,.19]){B(a,.315,.045,.36,.12,.44,upholstery);B(a,.49,-.16,.36,.245,.13,upholstery);}
@@ -511,12 +535,47 @@ if(id%3===1){piece(head,'ball',hair,0,.005,-.065,.18,.25,.10);piece(head,'ball',
 for(let a of [-1,1]){let upper=node(chest,'arm'+a,a*.181,.34,0),elbow=node(upper,'elbow'+a,0,-.155,0);piece(upper,'rounded',shirt,0,-.068,0,.092,.178,.092);piece(elbow,'rounded',skinCol,0,-.06,0,.070,.132,.071);piece(elbow,'ball',skinCol,0,-.145,0,.076,.089,.067);let thigh=node(body,'leg'+a,a*.068,.52,0),knee=node(thigh,'knee'+a,0,-.245,0);piece(thigh,'rounded',pants,0,-.117,0,.113,.255,.105);piece(knee,'rounded',pants,0,-.105,0,.093,.217,.094);piece(knee,'rounded',shoeMat,0,-.232,.035,.107,.083,.19)}
 let bag=node(body,'bag',.23,.34,.045);piece(bag,'rounded',mat('#c3a371'),0,0,0,.15,.208,.15);piece(bag,'cyl',mat('#826d51'),-.059,.126,0,.012,.09,.012);bag.visible=false;let bowl=node(chest,'bowl',0,.08,.20);piece(bowl,'ball',whiteS,0,0,0,.17,.065,.15);piece(bowl,'ball',mat('#ac7548'),0,.027,0,.13,.025,.12);bowl.visible=false;let book=node(chest,'book',0,.11,.19);piece(book,'rounded',mat('#aa664e'),0,0,0,.17,.024,.12);book.visible=false;
 body.scale.setScalar(age<13?.65:age<19?.86:1);peopleGroup.add(group);let q={group,body,parts,baseScale:body.scale.clone(),prev:new THREE.Vector3(),goal:new THREE.Vector3(),rKey:null,dir:0};return q}
+
+function sleepVertices(q){q.group.updateMatrixWorld(true);let inv=q.group.matrixWorld.clone().invert(),out=[],v=new THREE.Vector3(),mx=new THREE.Matrix4();q.body.traverse(o=>{if(!o.isMesh||!o.visible)return;let parent=o.parent;while(parent&&parent!==q.body){if(!parent.visible)return;parent=parent.parent}let pos=o.geometry?.attributes?.position;if(!pos)return;mx.multiplyMatrices(inv,o.matrixWorld);if(o.isSkinnedMesh)o.skeleton.update();for(let i=0;i<pos.count;i++){if(o.getVertexPosition)o.getVertexPosition(i,v);else v.fromBufferAttribute(pos,i);v.applyMatrix4(mx);out.push(v.clone())}});return out}
+function sleepBounds(v){let b=new THREE.Box3();for(let p of v)b.expandByPoint(p);return b}
+function fitSleep(q,r){
+ if(q.sleepReady){q.body.position.copy(q.sleepReady.position);q.body.rotation.set(-Math.PI/2,0,0);q.body.scale.copy(q.sleepReady.scale);return}
+ q.body.position.set(0,0,0);q.body.rotation.set(0,0,0);
+ if(q.rig){
+   q.mixer.stopAllAction();q.clip='';q.clips.Idle?.reset().play();q.mixer.update(0);q.clips.Idle?.stop();q.body.updateMatrixWorld(true);
+   // Knees are flexed naturally beneath the duvet. Arms rest against the torso.
+   for(let side of ['l','r']){let sign=side==='l'?1:-1,long=bedLength(interactionCell(state,r))>1;
+     let lower=q.bones['lowerleg'+side],foot=q.bones['foot'+side],k0=lower.getWorldPosition(new THREE.Vector3()),f0=foot.getWorldPosition(new THREE.Vector3()),len=k0.distanceTo(f0),axis=f0.clone().applyMatrix4(lower.matrixWorld.clone().invert()).normalize(),orientation=foot.getWorldQuaternion(new THREE.Quaternion());
+     aimBone(q,'upperleg'+side,'lowerleg'+side,new THREE.Vector3(sign*.06,long?-.98:-.45,long?.20:.89));
+     let dir=new THREE.Vector3(-sign*.05,long?-.99:-.5,long?-.10:-.865).normalize();directBone(q,lower,axis,dir);
+     let ankle=lower.getWorldPosition(new THREE.Vector3()).addScaledVector(dir.clone().transformDirection(q.group.matrixWorld),len);
+     foot.position.copy(foot.parent.worldToLocal(ankle));foot.quaternion.copy(foot.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(orientation));foot.updateWorldMatrix(true,true);
+     aimBone(q,'upperarm'+side,'lowerarm'+side,new THREE.Vector3(sign*.08,-.98,.14));
+     aimBone(q,'lowerarm'+side,'wrist'+side,new THREE.Vector3(-sign*.24,-.76,.60));
+   }
+ }else{
+   for(let a of [-1,1]){q.parts['leg'+a].rotation.x=-1.35;q.parts['knee'+a].rotation.x=2.42;q.parts['arm'+a].rotation.x=-.10;q.parts['elbow'+a].rotation.x=-.60}
+ }
+ q.body.rotation.x=-Math.PI/2;
+ let b=sleepBounds(sleepVertices(q)),d=b.getSize(new THREE.Vector3());
+ // All models use the same accessible bed envelope. Fit the flexed pose, not a stretched standing animation.
+ let L=bedLength(interactionCell(state,r)),half=L*.5;let factor=Math.min(1,(L-.20)/Math.max(.01,d.z),.62/Math.max(.01,d.x));
+ q.body.scale.multiplyScalar(factor);
+ b=sleepBounds(sleepVertices(q));q.body.position.set(-(b.min.x+b.max.x)/2,.335-b.min.y,-half+.075-b.min.z);
+ let verts=sleepVertices(q),final=sleepBounds(verts);
+ q.sleepReady={position:q.body.position.clone(),scale:q.body.scale.clone(),bounds:final};
+ // Profile for a quilt that slopes from the person's silhouette onto the mattress.
+ const start=-half+.31,end=half-.04,N=14;let profile=[];
+ for(let j=0;j<=N;j++){let z=start+(end-start)*j/N,hi=.39;for(let v of verts)if(Math.abs(v.z-z)<.075&&v.z>=start-.035)hi=Math.max(hi,v.y+.045);profile.push(hi)}
+ profile[N]=Math.max(.40,profile[N]);q.sleepReady.profile=profile;q.sleepReady.start=start;q.sleepReady.end=end;
+}
+
 function animateProceduralResident(q,r,now,walking,active){if(q.baseScale)q.body.scale.copy(q.baseScale);q.body.rotation.set(0,0,0);q.body.position.set(0,0,0);let p=q.parts,act=r.action,phase=now*.013+(r.id||0);p.bag.visible=!!(active&&['買い物','商品を選ぶ','日用品の買い物'].includes(act));p.bowl.visible=!!(active&&act==='食事'&&interactionCell(state,r)?.f!=='table');p.book.visible=!!(active&&act==='読書');for(let a of [-1,1]){p['leg'+a].rotation.x=walking?Math.sin(phase)*a*.52:0;p['knee'+a].rotation.x=walking?Math.max(0,-Math.sin(phase)*a)*.52:0;p['arm'+a].rotation.x=walking?-Math.sin(phase)*a*.46:0;p['elbow'+a].rotation.x=walking?-.18:0}
-if(walking){q.body.position.y=Math.abs(Math.sin(phase))*.022;return}
+if(active&&act==='睡眠'){q.group.rotation.y=r.use?.rot??0;for(let a of [-1,1]){p['leg'+a].rotation.x=-1.35;p['knee'+a].rotation.x=2.42;p['arm'+a].rotation.x=-.10;p['elbow'+a].rotation.x=-.60}fitSleep(q,r);return}q.sleepReady=null;if(walking){q.body.position.y=Math.abs(Math.sin(phase))*.022;avoidBodyOverlap(q,r,false);return}
 let c=interactionCell(state,r),rot=r.use?.rot??0;if(active&&r.use)q.group.rotation.y=r.use.yaw;
-if(active&&act==='睡眠'){q.body.rotation.x=-Math.PI/2;q.body.scale.y*=.82;q.body.position.set(0,.43,.47);q.group.rotation.y=rot}
-else if(active&&['chair','seat','toilet','bath'].includes(r.use?.mode)){q.body.position.y=r.use?.mode==='bath'?-.28:-.22;for(let a of [-1,1]){p['leg'+a].rotation.x=-Math.PI/2;p['knee'+a].rotation.x=Math.PI/2;p['arm'+a].rotation.x=act==='食事'?-1.05:act==='読書'?-.8:-.25;p['elbow'+a].rotation.x=act==='食事'?-1.2+Math.sin(phase*.55)*.22:-.35}if(act==='食事')p.arm1.rotation.x=-1.14+Math.sin(phase*.55)*.22}
-else if(active&&['料理','洗濯','洗面','商品を選ぶ','食材を出す'].includes(act)){p.arm1.rotation.x=-1.18+Math.sin(phase*.65)*.22;p.elbow1.rotation.x=-.63;p['arm-1'].rotation.x=-.8;p['elbow-1'].rotation.x=-.54}
+if(active&&act==='睡眠'){q.group.rotation.y=rot;fitSleep(q,r)}
+else if(active&&['chair','seat','toilet','bath'].includes(r.use?.mode)){q.body.position.y=r.use?.mode==='bath'?-.04:-.10;for(let a of [-1,1]){p['leg'+a].rotation.x=-Math.PI/2;p['knee'+a].rotation.x=Math.PI/2;p['arm'+a].rotation.x=act==='食事'?-1.05:act==='読書'?-.8:-.25;p['elbow'+a].rotation.x=act==='食事'?-1.2+Math.sin(phase*.55)*.22:-.35}if(act==='食事')p.arm1.rotation.x=-1.14+Math.sin(phase*.55)*.22}
+else if(active&&['料理','洗濯','洗面','商品を選ぶ','食材を出す'].includes(act)){p.arm1.rotation.x=-1.18+Math.sin(phase*.65)*.22;p.elbow1.rotation.x=-.63;p['arm-1'].rotation.x=-.8;p['elbow-1'].rotation.x=-.54}if(!active||r.use?.mode==='stand')avoidBodyOverlap(q,r,active);
 }
 const residentAssets=new Map();
 async function prepareResidents(){if(!window.MansionGLTFLoader||!window.DecompressionStream||renderer.isSoftware)return;let loader=new window.MansionGLTFLoader();await Promise.all(Object.entries(window.RESIDENT_MODELS||{}).map(async([key,data])=>{try{let b=Uint8Array.from(atob(data),c=>c.charCodeAt(0)),ds=new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip')),str=await new Response(ds).text();let g=await new Promise((resolve,reject)=>loader.parse(str,'',resolve,reject));g.scene.updateMatrixWorld(true);let box=new THREE.Box3().setFromObject(g.scene);let size=box.getSize(new THREE.Vector3());if(!Number.isFinite(size.y)||size.y<.05)throw Error('model height');residentAssets.set(key,{scene:g.scene,clips:g.animations,box,size})}catch(e){console.warn('resident asset',key,e)}}))}
@@ -528,16 +587,93 @@ rig.traverse(o=>{if(o.isSkinnedMesh)o.frustumCulled=false;if(o.isMesh&&o.materia
 let h=r.age<13?.78:r.age<19?1.02:1.15;let factor=h/asset.size.y;rig.scale.setScalar(factor);rig.position.y=-asset.box.min.y*factor;rig.position.x=-(asset.box.min.x+asset.box.max.x)*.5*factor;rig.position.z=-(asset.box.min.z+asset.box.max.z)*.5*factor;body.add(rig);let mixer=new THREE.AnimationMixer(rig),clips={};for(let c of asset.clips)clips[c.name]=mixer.clipAction(c);let bones={};rig.traverse(o=>{if(o.isBone)bones[o.name.replace(/[^a-zA-Z0-9]/g,'').toLowerCase()]=o});peopleGroup.add(group);let props=new THREE.Group();group.add(props);let plate=mesh('cyl',mat('#efede0'),0,.55,.30,.19,.022,.19),meal=mesh('ball',mat('#c78c47'),0,.58,.30,.13,.055,.12);props.add(plate,meal);props.visible=false;
 let bag=new THREE.Group();bag.add(mesh('rounded',mat('#bba47f','fabric'),0,.0,0,.14,.19,.11),mesh('box',mat('#7d6d54'),0,.12,0,.055,.05,.018));bag.visible=false;group.add(bag);
 let book=new THREE.Group();book.add(mesh('rounded',mat('#b06c52'),0,0,0,.19,.025,.13),mesh('box',mat('#eee5d1'),0,.014,0,.16,.007,.12));book.visible=false;group.add(book);
-let q={group,body,parts:{},rig,mixer,clips,bones,height:h,props,bag,book,prev:new THREE.Vector3(),goal:new THREE.Vector3(),rKey:null,dir:0,clip:'',last:0};return q}
-function aimBone(q,name,childName,direction){let b=q.bones[name],c=q.bones[childName];if(!b||!c)return;let pos=new THREE.Vector3(),end=new THREE.Vector3(),cur=new THREE.Vector3(),want=direction.clone();b.getWorldPosition(pos);c.getWorldPosition(end);cur.copy(end).sub(pos);if(cur.lengthSq()<1e-6)return;cur.normalize();want.applyQuaternion(q.group.getWorldQuaternion(new THREE.Quaternion())).normalize();let delta=new THREE.Quaternion().setFromUnitVectors(cur,want),parent=b.parent.getWorldQuaternion(new THREE.Quaternion());b.quaternion.premultiply(parent.clone().invert().multiply(delta).multiply(parent));b.updateMatrixWorld(true)}
+let rest=Object.values(bones).map(b=>[b,b.position.clone(),b.quaternion.clone(),b.scale.clone()]);let q={group,body,parts:{},rig,mixer,clips,bones,rest,height:h,props,bag,book,prev:new THREE.Vector3(),goal:new THREE.Vector3(),rKey:null,dir:0,clip:'',last:0};q.walkRig=makeWalkRig(q);return q}
+function aimBone(q,name,childName,direction){let b=q.bones[name],c=q.bones[childName];if(!b||!c)return;
+ b.updateWorldMatrix(true,true);let parentInv=b.parent.matrixWorld.clone().invert(),pos=b.getWorldPosition(new THREE.Vector3()).applyMatrix4(parentInv),end=c.getWorldPosition(new THREE.Vector3()).applyMatrix4(parentInv),cur=end.sub(pos);
+ let want=direction.clone().transformDirection(q.group.matrixWorld).transformDirection(parentInv);if(cur.lengthSq()<1e-8)return;
+ b.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(cur.normalize(),want.normalize()));b.updateWorldMatrix(true,true);
+}
+function makeWalkRig(q){
+ q.group.updateMatrixWorld(true);let data=[],gInv=q.group.getWorldQuaternion(new THREE.Quaternion()).invert(),toLocal=b=>q.group.worldToLocal(b.getWorldPosition(new THREE.Vector3()));
+ for(let side of ['l','r']){let up=q.bones['upperleg'+side],lower=q.bones['lowerleg'+side],foot=q.bones['foot'+side];if(!up||!lower||!foot)continue;
+ let a=toLocal(up),k=toLocal(lower),ft=toLocal(foot),ftWorld=foot.getWorldPosition(new THREE.Vector3()),axis=ftWorld.clone().applyMatrix4(lower.matrixWorld.clone().invert()).normalize();
+ data.push({side,up,lower,foot,len:a.distanceTo(k),shin:k.distanceTo(ft),axis,quat:gInv.clone().multiply(foot.getWorldQuaternion(new THREE.Quaternion())),ankleY:Math.max(.025,ft.y),ankleX:ft.x})
+ }return data
+}
+function poseWalk(q,r,now){
+ if(!q.walkRig?.length)return;q.group.updateMatrixWorld(true);
+ let phase=now*.015+(r.id||0)*.7,turn=q.group.rotation.y,gRot=q.group.getWorldQuaternion(new THREE.Quaternion());
+ const toLocal=o=>q.group.worldToLocal(o.getWorldPosition(new THREE.Vector3()));
+ for(let l of q.walkRig){let sign=l.side==='l'?1:-1,p=phase+(sign===1?0:Math.PI),a=toLocal(l.up);
+   // Short, alternating footsteps, physically attached to the ankles even for rigs with root-level foot bones.
+   let stride=.055*(q.height/1.15),lift=Math.max(0,Math.sin(p))*.035*(q.height/1.15),ankle=new THREE.Vector3(l.ankleX,l.ankleY+lift,-.035+Math.cos(p)*stride);
+   let d=ankle.clone().sub(a),dist=Math.max(.001,d.length()),dir=d.clone().normalize();dist=Math.min(dist,l.len+l.shin-.003);
+   let along=(l.len*l.len-l.shin*l.shin+dist*dist)/(2*dist),bend=Math.sqrt(Math.max(0,l.len*l.len-along*along));let forward=new THREE.Vector3(0,0,1),perp=forward.addScaledVector(dir,-forward.dot(dir)).normalize();
+   let knee=a.clone().addScaledVector(dir,along).addScaledVector(perp,bend);ankle=a.clone().addScaledVector(dir,dist);
+   aimBone(q,'upperleg'+l.side,'lowerleg'+l.side,knee.clone().sub(a).normalize());directBone(q,l.lower,l.axis,ankle.clone().sub(knee).normalize());
+   l.foot.position.copy(l.foot.parent.worldToLocal(q.group.localToWorld(ankle)));l.foot.quaternion.copy(l.foot.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(gRot.clone().multiply(l.quat)));l.foot.updateWorldMatrix(true,true);
+   aimBone(q,'upperarm'+l.side,'lowerarm'+l.side,new THREE.Vector3(sign*.015,-.99,Math.sin(p)*.12));aimBone(q,'lowerarm'+l.side,'wrist'+l.side,new THREE.Vector3(-sign*.045,-.97,.17+Math.sin(p)*.07))
+ }
+}
+function directBone(q,b,axis,dir){b.updateWorldMatrix(true,false);let inv=b.parent.matrixWorld.clone().invert(),wanted=dir.clone().transformDirection(q.group.matrixWorld).transformDirection(inv),cur=axis.clone().applyQuaternion(b.quaternion).normalize();b.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(cur,wanted));b.updateWorldMatrix(true,true)}
+function poseSeated(q,r,now){
+ let mode=r.use.mode,kind=r.use.type,seat=kind==='sofa'?.32:kind==='toilet'?.36:mode==='bath'?.15:.36;
+ let old=q.seatReady;
+ if(!old||old.mode!==mode||old.kind!==kind){
+   q.mixer.stopAllAction();q.clip='';q.clips.Idle?.reset().play();q.mixer.update(0);q.clips.Idle?.stop();
+   q.body.position.set(0,0,0);q.body.scale.set(1,1,1);q.group.updateMatrixWorld(true);
+   let toLocal=o=>q.group.worldToLocal(o.getWorldPosition(new THREE.Vector3())),bas=sleepBounds(sleepVertices(q)),legs=[];
+   for(let side of ['l','r']){let up=q.bones['upperleg'+side],lower=q.bones['lowerleg'+side],foot=q.bones['foot'+side];if(!up||!lower||!foot)continue;
+     let a=toLocal(up),k=toLocal(lower),ft=toLocal(foot),ftWorld=foot.getWorldPosition(new THREE.Vector3()),axis=ftWorld.clone().applyMatrix4(lower.matrixWorld.clone().invert()).normalize();
+     legs.push({side,up,lower,foot,len:a.distanceTo(k),shin:k.distanceTo(ft),footY:ft.y-bas.min.y,axis,quat:foot.getWorldQuaternion(new THREE.Quaternion())});
+   }
+   let hip=q.bones.hips?toLocal(q.bones.hips).y:q.height*.52;
+   q.body.position.y=seat+.06-hip;
+   q.group.updateMatrixWorld(true);
+   for(let l of legs){
+     let a=toLocal(l.up),targetAnkle=mode==='bath'?.19:l.footY+.01;
+     let desiredKnee=targetAnkle+l.shin*.97,dy=Math.max(-l.len*.48,Math.min(l.len*.48,desiredKnee-a.y));
+     aimBone(q,'upperleg'+l.side,'lowerleg'+l.side,new THREE.Vector3(0,dy,Math.sqrt(Math.max(.001,l.len*l.len-dy*dy))));
+     let k=toLocal(l.lower),drop=Math.min(l.shin*.995,Math.max(0,k.y-targetAnkle)),dz=Math.sqrt(Math.max(.0001,l.shin*l.shin-drop*drop));let dir=new THREE.Vector3(0,-drop,mode==='bath'?-dz:dz).normalize();
+     directBone(q,l.lower,l.axis,dir);
+     let ankle=k.clone().addScaledVector(dir,l.shin),world=q.group.localToWorld(ankle);
+     l.foot.parent.updateWorldMatrix(true,false);l.foot.position.copy(l.foot.parent.worldToLocal(world));l.foot.quaternion.copy(l.foot.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(l.quat));l.foot.updateWorldMatrix(true,true);
+   }
+   let b=sleepBounds(sleepVertices(q));if(mode==='bath'){
+     let L=.74,Wd=.39,sz=b.getSize(new THREE.Vector3()),factor=Math.min(1,L/Math.max(.01,sz.z),Wd/Math.max(.01,sz.x));q.body.scale.multiplyScalar(factor);b=sleepBounds(sleepVertices(q));q.body.position.x-=(b.min.x+b.max.x)*.5;q.body.position.z-=(b.min.z+b.max.z)*.5;q.body.position.y+=.11-b.min.y;
+   }else if(b.min.y<-.008)q.body.position.y+=-.008-b.min.y;
+   q.seatReady={mode,kind,position:q.body.position.clone(),scale:q.body.scale.clone()};
+ }
+ q.body.position.copy(q.seatReady.position);q.body.scale.copy(q.seatReady.scale);q.body.updateMatrixWorld(true);
+ if(r.action==='食事'||r.action==='読書'){for(let side of ['l','r']){aimBone(q,'upperarm'+side,'lowerarm'+side,new THREE.Vector3(side==='l'?.18:-.18,-.76,.60));aimBone(q,'lowerarm'+side,'wrist'+side,new THREE.Vector3(0,.50+Math.sin(now*.004)*.14,.86))}}
+}
+function avoidBodyOverlap(q,r,active){
+ // Preserve the navigation center; posture makes a small natural lateral adjustment when close to a fixture.
+ if(r.inLift||r.liftWaiting||r.outside)return;
+ let f=Math.round((q.group.position.y-.03)/H),x=q.group.position.x,z=q.group.position.z;if(Math.abs(q.group.position.y-f*H-.03)>.05)return;
+ let target=active&&r.use?.mode==='stand'?r.use.i:null;
+ let list=(navigation(state).obstacles[f]||[]).filter(b=>x>b.x0-.45&&x<b.x1+.45&&z>b.z0-.45&&z<b.z1+.45);
+ const distance=(b,X,Z)=>Math.hypot(Math.max(b.x0-X,0,X-b.x1),Math.max(b.z0-Z,0,Z-b.z1));
+ let want=r.age<13?.15:r.age<19?.195:.225,margin=(X,Z)=>Math.min(.5,...list.filter(b=>target===null||b.i!==target).map(b=>distance(b,X,Z)));
+ let current=margin(x,z);if(current>=want)return;
+ let best={dx:0,dz:0,score:current};
+ for(let dx=-.075;dx<=.076;dx+=.025)for(let dz=-.075;dz<=.076;dz+=.025){let d=Math.hypot(dx,dz);if(d>.081||active&&d>.064)continue;
+   if(list.some(b=>distance(b,x+dx,z+dz)<(b.i===target?.125:.135)))continue;
+   let quality=Math.min(want,margin(x+dx,z+dz))-.18*d;
+   if(quality>best.score+1e-7)best={dx,dz,score:quality};
+ }
+ let yaw=q.group.rotation.y,C=Math.cos(yaw),S=Math.sin(yaw);q.body.position.x+=C*best.dx-S*best.dz;q.body.position.z+=S*best.dx+C*best.dz;
+
+}
+function resetRigPose(q){if(q.rest)for(let [b,p,r,s] of q.rest){b.position.copy(p);b.quaternion.copy(r);b.scale.copy(s)}q.body.updateWorldMatrix(true,true)}
 function animateResident(q,r,now,walking,active){if(!q.rig)return animateProceduralResident(q,r,now,walking,active);let act=r.action,c=interactionCell(state,r),rot=r.use?.rot??0;q.body.scale.set(1,1,1);q.body.rotation.set(0,0,0);q.body.position.set(0,0,0);
 if(q.props)q.props.visible=!!(active&&act==='食事'&&c?.f!=='table');
 if(q.bag){q.bag.visible=!!(walking&&['買い物','商品を選ぶ','日用品の買い物','帰宅'].includes(act)||active&&['買い物','日用品の買い物'].includes(act));q.bag.position.set(.22,.38,.05);q.bag.rotation.x=walking?Math.sin(now*.012)*.16:0;}
 if(q.book){q.book.visible=!!(active&&act==='読書');q.book.position.set(0,.48,.23);q.book.rotation.x=-.25;}let seated=active&&['chair','seat','toilet','bath'].includes(r.use?.mode),sleeping=active&&act==='睡眠',interact=active&&['料理','洗濯','洗面','商品を選ぶ','食材を出す','買い物','カフェ','日用品の買い物'].includes(act);
-let clip=walking?'Walk':act==='交流'&&active?'Wave':interact?'Interact':'Idle';if(clip!==q.clip){let prev=q.clips[q.clip],next=q.clips[clip];if(prev)prev.stop();if(next)next.reset().play();q.clip=clip}let dt=q.last?Math.min(.20,(now-q.last)/1000):.02;q.last=now;if(!speed&&!walking)dt=0;q.mixer.update(dt);
+if(sleeping){if(q.seatReady){resetRigPose(q);q.seatReady=null}q.group.rotation.y=rot;fitSleep(q,r);q.last=now;return}if(q.sleepReady){resetRigPose(q);q.sleepReady=null}if(seated){q.group.rotation.y=r.use.yaw;poseSeated(q,r,now);q.last=now;return}if(q.seatReady){resetRigPose(q);q.seatReady=null}let clip=walking?'Walk':act==='交流'&&active?'Wave':interact?'Interact':'Idle';if(clip!==q.clip){let prev=q.clips[q.clip],next=q.clips[clip];if(prev)prev.stop();if(next)next.reset().play();q.clip=clip}let dt=q.last?Math.min(.20,(now-q.last)/1000):.02;q.last=now;if(!speed&&!walking)dt=0;q.mixer.update(dt);
 if(active&&r.use&&!walking)q.group.rotation.y=r.use.yaw;
-if(sleeping){q.body.rotation.x=-Math.PI/2;q.body.scale.y=.82;q.body.position.set(0,.43,.47);q.group.rotation.y=rot;return}
-if(seated){q.body.position.y=-q.height*.20;q.body.updateMatrixWorld(true);for(let side of ['l','r']){aimBone(q,'upperleg'+side,'lowerleg'+side,new THREE.Vector3(0,-.07,.997));aimBone(q,'lowerleg'+side,'foot'+side,new THREE.Vector3(0,-1,0))}if(act==='食事'||act==='読書'){for(let side of ['l','r']){aimBone(q,'upperarm'+side,'lowerarm'+side,new THREE.Vector3(side==='l'?.18:-.18,-.76,.60));aimBone(q,'lowerarm'+side,'wrist'+side,new THREE.Vector3(0,.50+Math.sin(now*.004)*.14,.86))}}}
+if(walking)poseWalk(q,r,now);avoidBodyOverlap(q,r,active);
+
 }
 
 </script>
@@ -603,7 +739,7 @@ box(x,h+.05,z,3.18,.10,3.18,mat('#b0b8b6'));
 }}for(let x of [0.3,W-.3]){cyl(x,1.0,-2.4,.07,2,.07,metal);box(x+.18,1.99,-2.4,.44,.09,.20,white)}
 }
 function furniture3(c,x,z,y,sty){const r=(c.rot||0)*Math.PI/2,cos=Math.cos(r),sin=Math.sin(r);let B=(a,b,d,w,h,l,m)=>addShape('rounded',m,x+a*cos+d*sin,y+b,z-a*sin+d*cos,w,h,l,r),S=(a,b,d,w,h,l,m)=>ball(x+a*cos+d*sin,y+b,z-a*sin+d*cos,w,h,l,m),C=(a,b,d,w,h,l,m)=>cyl(x+a*cos+d*sin,y+b,z-a*sin+d*cos,w,h,l,m);let sofa=mat(sty.sofa,'fabric'),bed=mat('#f0e5d6','fabric'),blanket=mat(sty.sofa,'fabric'),cab=mat(sty.wood,'wood');let legs=(w,l,b)=>{for(let a of [-w/2,w/2])for(let d of [-l/2,l/2])B(a,b/2,d,.065,b,.065,wood)};
-switch(c.f){case 'bed':B(0,.14,0,.77,.28,.93,wood);B(0,.29,0,.74,.14,.88,bed);B(0,.44,-.43,.81,.56,.075,wood);B(0,.39,.19,.75,.08,.51,blanket);S(-.18,.39,-.28,.29,.12,.25,white);S(.18,.39,-.28,.29,.12,.25,white);break;
+switch(c.f){case 'bed':{let L=bedLength(c);B(0,.14,0,.77,.28,L-.02,wood);B(0,.29,.015,.74,.14,L-.12,bed);B(0,.44,-L/2+.055,.79,.56,.075,wood);B(0,.36,.15,.70,.035,L-.46,blanket);S(0,.39,-L/2+.19,.52,.08,.23,white);break;}
 case 'sofa':case 'bench':B(0,.12,0,.85,.12,.62,wood);B(0,.24,0,.85,.18,.65,sofa);B(0,.45,-.29,.85,.50,.12,sofa);for(let a of [-.29,0,.29])B(a,.35,.04,.26,.09,.49,sofa);for(let a of [-.42,.42])B(a,.40,.02,.10,.25,.64,sofa);S(-.25,.49,-.14,.19,.25,.09,mat('#dbccab','fabric'));S(.25,.47,-.15,.20,.22,.10,mat('#b4a57e','fabric'));break;
 case 'table':case 'desk':legs(.66,.51,.48);B(0,.49,0,.82,.085,.68,wood);if(c.f==='table'){B(.13,.548,0,.32,.022,.29,mat('#eee4d0'));C(.13,.565,0,.16,.022,.16,white);B(-.32,.22,.22,.25,.07,.27,cab);B(-.32,.38,.33,.25,.3,.05,cab);for(let a of [-.4,-.24])B(a,.11,.22,.038,.22,.04,wood)}else{B(.02,.55,-.18,.28,.042,.18,black);B(.02,.72,-.24,.36,.25,.055,dark);B(-.27,.56,.1,.13,.045,.21,mat('#e7dbad'));}break;
 case 'chair':legs(.28,.28,.26);B(0,.28,0,.4,.09,.42,cab);B(0,.46,-.19,.4,.31,.07,cab);break;
@@ -627,8 +763,8 @@ function visibleCell(f,x,z){if(focusRoom&&view3==='3d'&&!exterior){let u=unitAt(
 function edgeList(f,i){let a=state.floors[f][i],[x,z]=xy(i);return [[z>0?i-W:-1,0,-1],[x<W-1?i+1:-1,1,0],[z<D-1?i+W:-1,0,1],[x?i-1:-1,-1,0]].filter(([j])=>{let b=state.floors[f][j];return !b||b.r==='void'||a.u!==b.u||a.r!==b.r&&a.u})}
 function wallEdge(x,z,y,dx,dz,h,sty,door,external,showOutside,room='living'){let mx=x+.5+dx*.5,mz=z+.5+dz*.5,alongX=dz!==0,m=external?wallM:mat(sty.wall,'paint');
 function part(a,b,span,hh,m0,n=0){box(mx+(alongX?a:0)+dx*n,y+b,mz+(alongX?0:a)+dz*n,alongX?span:.105,hh,alongX?.105:span,m0)}
-if(h<.25){part(0,h/2,1,h,m);return}
-if(door){part(-.39,h/2,.22,h,m);part(.39,h/2,.22,h,m);if(h>1.45)part(0,(1.45+h)/2,.57,h-1.45,m);part(-.28,Math.min(h,1.45)/2,.045,Math.min(h,1.45),frameM);part(.28,Math.min(h,1.45)/2,.045,Math.min(h,1.45),frameM);if(h>1.45&&!showOutside)addDoorLeaf(mx,mz,y,dx,dz)}
+if(h<.25){if(door){part(-.4,h/2,.20,h,m);part(.4,h/2,.20,h,m);part(-.315,h/2,.03,h,frameM);part(.315,h/2,.03,h,frameM)}else part(0,h/2,1,h,m);return}
+if(door){part(-.405,h/2,.19,h,m);part(.405,h/2,.19,h,m);if(h>1.45)part(0,(1.45+h)/2,.62,h-1.45,m);part(-.32,Math.min(h,1.45)/2,.04,Math.min(h,1.45),frameM);part(.32,Math.min(h,1.45)/2,.04,Math.min(h,1.45),frameM);if(h>1.45&&!showOutside)addDoorLeaf(mx,mz,y,dx,dz)}
 else if(external&&h>1.3&&room!=='lift'&&room!=='stairs'){
 let small=['bath','toilet','entry'].includes(room),kitchen=room==='kitchen',store=room==='store',ww=small?.45:store?.87:kitchen?.61:.81,low=small?1.36:kitchen?1.03:store?.29:.42,high=small?1.84:store?1.90:1.85,hh=high-low;
 part(0,low/2,1,low,m);part(0,(h+high)/2,1,Math.max(.05,h-high),m);let edge=(1-ww)/2;for(let a of [-.5+edge/2,.5-edge/2])part(a,(low+high)/2,edge,hh,m);part(0,(low+high)/2,ww,hh,glassMat,.069);for(let a of [-ww/2,0,ww/2])part(a,(low+high)/2,.040,hh+.06,frameM,.09);part(0,low,ww+.05,.04,frameM,.09);part(0,high,ww+.05,.04,frameM,.09);if(!small){let v=dz?1:0;box(mx+dx*.11,y+low,mz+dz*.11,v?ww+.07:.22,.065,v?.22:ww+.07,trimM)}
@@ -696,14 +832,14 @@ if(!renderer.isSoftware&&insideEdgesWanted()&&architecturalEdges.length){
 let pts=[],v=new THREE.Vector3();for(let [shape,matrix] of architecturalEdges){if(!shapeEdges.has(shape)){let g=new THREE.EdgesGeometry(geo[shape],52);shapeEdges.set(shape,g.attributes.position.clone());g.dispose()}let p=shapeEdges.get(shape);for(let j=0;j<p.count;j++){v.fromBufferAttribute(p,j).applyMatrix4(matrix);pts.push(v.x,v.y,v.z)}}
 let g=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(pts,3)),m=new THREE.LineBasicMaterial({color:'#2f332e',transparent:true,opacity:.22,depthWrite:false});let lines=new THREE.LineSegments(g,m);lines.userData.ownedMat=true;lines.userData.ownedGeometry=true;structure.add(lines);lines.renderOrder=10;}
 if(renderer.shadowMap)renderer.shadowMap.needsUpdate=true;renderDirty=true}
-function addDoorLeaf(x,z,y,dx,dz){let yaw=Math.atan2(dx,dz),hinge=new THREE.Group();hinge.position.set(x-Math.cos(yaw)*.266,y,z+Math.sin(yaw)*.266);hinge.rotation.y=yaw;let leaf=mesh('rounded',mat('#b59976','wood'),.267,.72,0,.53,1.40,.045),handle=mesh('cyl',metal,.46,.74,-.038,.035,.028,.035);hinge.add(leaf,handle);doorGroup.add(hinge);doorLeaves.push({hinge,yaw,x,z,y,open:0})}
+function addDoorLeaf(x,z,y,dx,dz){let yaw=Math.atan2(dx,dz),hinge=new THREE.Group();hinge.position.set(x-Math.cos(yaw)*.30,y,z+Math.sin(yaw)*.30);hinge.rotation.y=yaw;let leaf=mesh('rounded',mat('#b59976','wood'),.30,.72,0,.60,1.40,.045),handle=mesh('cyl',metal,.53,.74,-.038,.035,.028,.035);hinge.add(leaf,handle);doorGroup.add(hinge);doorLeaves.push({hinge,yaw,x,z,y,open:0})}
 function updateDoorLeaves(){for(let d of doorLeaves){let open=[...personMeshes.values()].some(q=>Math.abs(q.group.position.y-d.y)<.65&&Math.hypot(q.group.position.x-d.x,q.group.position.z-d.z)<.80);if(!open)open=state.residents.some(r=>!r.outside&&((r.motion||[]).some(n=>{let p=np(n);return Math.abs(p.f*H-d.y)<.1&&Math.hypot(p.x-d.x,p.z-d.z)<.55})));d.open=open?1:d.open*.64;d.hinge.rotation.y=d.yaw+d.open*1.4}}
 function mesh(shape,m,x,y,z,w,h,d){let o=new THREE.Mesh(geo[shape],m);o.position.set(x,y,z);o.scale.set(w,h,d);return o}
 const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=64;let sh=shadowCanvas.getContext('2d'),gr=sh.createRadialGradient(32,32,2,32,32,31);gr.addColorStop(0,'rgba(30,36,27,0.32)');gr.addColorStop(1,'rgba(30,36,27,0)');sh.fillStyle=gr;sh.fillRect(0,0,64,64);let shadowTex=new THREE.CanvasTexture(shadowCanvas),shadowMat=new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false});
 function newPerson(r){let q=buildPerson(r);personMeshes.set(r.id,q);return q}
 function personCoord(r){
  let n=ensureNav(state,r),p=n===null?{f:Math.floor(r.n/(W*D)),x:xy(r.n%(W*D))[0]+.5,z:xy(r.n%(W*D))[1]+.5}:np(n);
- if(activeUse(r)){p={f:r.use.f,x:r.use.pose.x,z:r.use.pose.z}}
+ if(r.liftWaiting&&r.liftWaitPos)p=r.liftWaitPos;else if(r.inLift){let a=state.elevator.riders.findIndex(q=>q.id===r.id);p={f:state.elevator.floor,x:1.5+(a%2===0?-.16:.16),z:HALL+.5+(a<2?-.16:.16)}}else if(activeUse(r)){p={f:r.use.f,x:r.use.pose.x,z:r.use.pose.z}}
  return new THREE.Vector3(p.x,p.f*H+.03,p.z)
 }
 function tracePoint(points,t){if(points.length<2)return{p:points[0]?.clone(),dir:null};let lengths=[],total=0;for(let j=1;j<points.length;j++){let l=points[j].distanceTo(points[j-1]);lengths.push(l);total+=l}let along=t*total;for(let j=0;j<lengths.length;j++){let l=lengths[j];if(along<=l||j===lengths.length-1){let a=points[j],b=points[j+1],d=b.clone().sub(a);return{p:a.clone().lerp(b,l?clamp(along/l,0,1):1),dir:d.x*d.x+d.z*d.z>.00001?Math.atan2(d.x,d.z):null}}along-=l}return{p:points.at(-1).clone(),dir:null}}
@@ -763,13 +899,19 @@ function lighting(){roomFill.position.set(W/2+Math.cos(angle)*17,state.floors.le
 function activityObject(type){let g=new THREE.Group(),data={g,type,animated:[]};let metal0=mat('#414c4e','',.28),cream=mat('#f1e6d2'),wood0=mat('#ba9568','wood');
 let B=(shape,m,x,y,z,w,h,d)=>{let o=mesh(shape,m,x,y,z,w,h,d);g.add(o);return o};
 if(type==='料理'){
-B('cyl',metal0,.13,.752,.10,.19,.06,.19);B('cyl',mat('#a37b4c'),.13,.784,.10,.15,.025,.15);B('box',metal0,.23,.784,.10,.16,.026,.035);
-for(let i=0;i<3;i++){let m=new THREE.MeshBasicMaterial({color:'#e2e4dc',transparent:true,opacity:.23,depthWrite:false});let steam=B('ball',m,.13,.90,.10,.055,.09,.055);steam.userData.ownedMat=true;data.animated.push(steam)}
+B('cyl',metal0,-.205,.752,.10,.19,.06,.19);B('cyl',mat('#a37b4c'),-.205,.784,.10,.15,.025,.15);B('box',metal0,-.105,.784,.10,.16,.026,.035);
+for(let i=0;i<3;i++){let m=new THREE.MeshBasicMaterial({color:'#e2e4dc',transparent:true,opacity:.23,depthWrite:false});let steam=B('ball',m,-.205,.90,.10,.055,.09,.055);steam.userData.ownedMat=true;data.animated.push(steam)}
 }
 if(type==='食事'){B('cyl',cream,0,.585,0,.21,.023,.21);B('ball',mat('#baa260'),0,.613,0,.135,.065,.14);B('ball',mat('#527b42'),.035,.637,.030,.055,.032,.075);B('box',metal0,.145,.591,.02,.019,.015,.15)}
-if(type==='睡眠'){B('rounded',mat('#9fb1ac','fabric'),0,.495,.15,.60,.08,.53)}
+if(type==='睡眠'){let geometry=new THREE.BufferGeometry();let fabric=mat('#9fb1ac','fabric');let quilt=new THREE.Mesh(geometry,fabric);g.add(quilt);data.quilt=quilt;data.profile=null}
 if(type==='テレビ'){let m=new THREE.MeshStandardMaterial({color:'#64839b',emissive:'#497e9a',emissiveIntensity:.55,roughness:.4});let screen=B('box',m,0,.61,-.024,.71,.38,.008);screen.userData.ownedMat=true;data.screen=screen;let a=B('box',mat('#d4c3a0'),-.15,.57,-.016,.085,.10,.006);data.animated.push(a)}
 return data}
+function updateSleepQuilt(a,q){let profile=q?.sleepReady?.profile;if(!profile||a.profile===profile)return;a.profile=profile;
+ let N=profile.length-1,M=12,verts=[],idx=[],uv=[],start=q.sleepReady.start,end=q.sleepReady.end;
+ for(let i=0;i<=N;i++){let z=start+(end-start)*i/N;for(let j=0;j<=M;j++){let t=(j/M)*2-1,x=t*.346;let top=profile[i]-.01;let y=.353+(top-.353)*Math.pow(Math.max(0,1-Math.pow(Math.abs(t),5)),.72);verts.push(x,y,z);uv.push(j/M,i/N);if(i&&j){let k=i*(M+1)+j;idx.push(k-M-2,k-1,k,k-M-2,k,k-M-1)}}}
+ // End at the mattress, with fabric tucked rather than a floating sheet.
+ let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();a.quilt.geometry.dispose();a.quilt.geometry=g;a.quilt.material.side=THREE.DoubleSide;
+}
 function updateActivities(now){
  for(let q of activityMeshes.values())q.g.visible=false;
  let live=new Set();
@@ -777,11 +919,11 @@ function updateActivities(now){
  let c=state.floors[f]?.[i];if(!c||t==='食事'&&c.f!=='table'||t==='料理'&&c.f!=='kitchen'||t==='睡眠'&&c.f!=='bed')continue;
  let [x,z]=xy(i);if(!visibleCell(f,x,z)||exterior)continue;let k=t==='テレビ'?'tv:'+u.id:r.id+':'+t;live.add(k);
  let a=activityMeshes.get(k);if(!a){a=activityObject(t);activityMeshes.set(k,a);activityGroup.add(a.g)}
- let anchor=fAnchor(c,i);a.g.visible=true;a.g.position.set(anchor.x,f*H+.04,anchor.z);a.g.rotation.y=anchor.rot;
- if(t==='料理')for(let j=0;j<a.animated.length;j++){let o=a.animated[j],phase=(now*.0007+j*.31)%1;o.position.y=.84+phase*.30;o.position.x=.13+Math.sin(phase*6.28+j)*.045;o.scale.set(.052+phase*.10,.068+phase*.08,.052+phase*.10);o.material.opacity=(1-phase)*.30;}
+ let anchor=fAnchor(c,i);a.g.visible=true;a.g.position.set(anchor.x,f*H+.04,anchor.z);a.g.rotation.y=anchor.rot;if(t==='睡眠')updateSleepQuilt(a,personMeshes.get(r.id));
+ if(t==='料理')for(let j=0;j<a.animated.length;j++){let o=a.animated[j],phase=(now*.0007+j*.31)%1;o.position.y=.84+phase*.30;o.position.x=-.205+Math.sin(phase*6.28+j)*.045;o.scale.set(.052+phase*.10,.068+phase*.08,.052+phase*.10);o.material.opacity=(1-phase)*.30;}
  if(t==='テレビ'){a.screen.material.color.setHSL((Math.floor(now/1700)%7)*.11,.25,.47);a.animated[0].position.x=Math.sin(now*.0008)*.18}
  }
- for(let [k,o] of activityMeshes){if(!live.has(k)){activityGroup.remove(o.g);o.g.traverse(v=>{if(v.userData.ownedMat)v.material?.dispose()});activityMeshes.delete(k)}}
+ for(let [k,o] of activityMeshes){if(!live.has(k)){activityGroup.remove(o.g);o.g.traverse(v=>{if(v.userData.ownedMat)v.material?.dispose();if(v===o.quilt)v.geometry?.dispose()});activityMeshes.delete(k)}}
 }
 function draw(now){if(!state)return;lighting();syncPeople(now);updateDoorLeaves();updateLift();updateActivities(now);renderer.render(scene,camera);renderDirty=false;renderLabels()}
 function initVisual(s){state=s;pickedFloor=Math.min(1,s.floors.length-1);new ResizeObserver(resizeWorld).observe(world);let layoutObserver=new ResizeObserver(()=>{layoutCanvas();resizeWorld()});for(let id of ['bottom','panel'])if(id==='bottom')layoutObserver.observe(document.getElementById(id));layoutObserver.observe(document.querySelector('.hud'));window.addEventListener('resize',()=>{layoutCanvas();resizeWorld()});layoutCanvas();resizeWorld();buildStructure(true);centerWorld();draw(performance.now())}
