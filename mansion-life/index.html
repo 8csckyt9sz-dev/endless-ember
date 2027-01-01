@@ -217,7 +217,7 @@ function makeBatch(group){for(let b of batch.values()){const ms=new THREE.Instan
 function clearGroup(g){for(let o of [...g.children]){g.remove(o);if(o.isInstancedMesh)o.dispose?.();if(o.userData.ghostMat||o.userData.ownedMat)o.material.dispose();}}
 function tileMaterial(c,sty){if(['bed','living','study'].includes(c.r))return mat(sty.wood,'wood');if(['bath','toilet'].includes(c.r))return mat('#c2d7d4','tile');if(c.r==='kitchen')return mat('#d6d0bc','tile');if(c.r==='entry'||c.r==='hall')return mat('#b3aaa0','tile');if(c.r==='store')return mat('#e1d9ba','tile');return floorM}
 function tree(x,z,h=2){cyl(x,h*.33,z,.13,h*.65,.13,mat('#8a6a4c'));for(let [dx,dz,w,hh] of [[0,0,.9,1],[.35,.14,.7,.7],[-.32,-.18,.8,.8],[.1,-.36,.65,.65],[-.15,.32,.7,.67]])ball(x+dx,h*.76,z+dz,w*h*.78,hh*h*.75,w*h*.78,mat(dx>0?'#5e8e58':'#456d44'))}
-function ground(){box(W/2,-.23,D/2,W+90,.4,D+90,mat('#819d70','concrete'));box(W/2,-.02,D/2,W+3,.11,D+3,paver);box(W/2,-.008,-2.8,W+90,.10,.85,mat('#c9c9bd','tile'));box(W/2,-.1,-5.7,W+90,.18,4.8,mat('#575e62','concrete'));for(let x=-6;x<W+6;x+=2.1)box(x+.7,.004,-5.7,1.25,.016,.05,white);
+function ground(){box(W/2,-.23,D/2,W+(faceIndex%2?14:90),.4,D+(faceIndex%2?90:14),mat('#819d70','concrete'));box(W/2,-.02,D/2,W+3,.11,D+3,paver);box(W/2,-.008,-2.8,W+90,.10,.85,mat('#c9c9bd','tile'));box(W/2,-.1,-5.7,W+90,.18,4.8,mat('#575e62','concrete'));for(let x=-6;x<W+6;x+=2.1)box(x+.7,.004,-5.7,1.25,.016,.05,white);
 for(let x=-2;x<W+3;x+=3.1){if(exterior)tree(x,D+2.3,1.8+(x%2)*.16);box(x,-.02,D+.75,2.55,.1,.6,mat('#626b64','concrete'))}
 for(let x=-2;x<0;x+=.9)for(let z=1;z<D;z+=1.3)ball(x,.22,z,.6,.55,.68,mat('#6f9561'));
 for(let x=2;x<W;x+=3){box(x,.04,-1.24,2.1,.08,.08,white);box(x-1.06,.04,-.6,.055,.05,1.4,white)}
