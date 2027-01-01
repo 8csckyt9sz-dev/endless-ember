@@ -95,7 +95,7 @@ body{background:#292a2b;}
 .panel{bottom:80px;}
 }
  .activityline{display:flex;align-items:center;gap:4px;padding:2px 8px;background:#292a2b;border-top:1px solid #4d4944}.activityline button{min-height:24px;padding:4px 6px;border:0;border-radius:0;background:none;color:#d5c9b1;font-size:11px}.activityline #activityText{flex:1;text-align:left;color:#e5cda1}.activityline button:not(:first-child){border-left:1px solid #4d4944}@media(orientation:landscape) and (max-height:600px){.activityline{display:none}}  .actionbubble{z-index:3;background:#322f2aee;color:#f6ead6;border:1px solid #86775f;border-radius:5px;box-shadow:0 4px 12px #29221a33;pointer-events:none}.actionbubble small{color:#d3c5ab} .item .glyph svg{width:27px;height:27px}.item .glyph{height:30px}.item{min-width:76px}.item.sel .glyph{color:#57452e}.rail .item{padding:6px!important}.floorcard{z-index:3}.zoomcard{z-index:3;}@media(orientation:landscape) and (max-height:600px){.zoomcard{left:135px;}}</style></head><body><main class="app"><canvas id="world"></canvas><div id="labelLayer"></div>
-<div class="hud"><div class="bar"><div class="title"><b>暮らしの階</b><span>v0.61</span></div><div class="clock"><small id="day">1日目</small><span id="time">07:30</span></div><button class="icon" id="saveBtn" title="保存">▣</button><button class="icon" id="settingsBtn" title="設定">⚙</button></div></div>
+<div class="hud"><div class="bar"><div class="title"><b>暮らしの階</b><span>v0.62</span></div><div class="clock"><small id="day">1日目</small><span id="time">07:30</span></div><button class="icon" id="saveBtn" title="保存">▣</button><button class="icon" id="settingsBtn" title="設定">⚙</button></div></div>
 <div class="floorcard"><button data-act="floorDown">−</button><b id="floorLabel">2階</b><button data-act="floorUp">＋</button></div>
 <div class="zoomcard"><button data-act="zoomOut">−</button><button data-act="zoomIn">＋</button></div><div class="side"><button data-act="view:3d" class="sel">3D</button><button data-act="view:section">断面</button><button data-act="view:plan">俯瞰</button><button data-act="exterior" id="extBtn">外観</button><button data-act="rotate" id="rotateBtn">方位 ↻</button><button data-act="center">全景</button></div>
 <div class="panel" id="panel"><div class="panelhead"><h2 id="panelTitle"></h2><button id="panelClose">×</button></div><div class="panelbody" id="panelBody"></div></div><div class="notice" id="notice"></div><div class="actionbubble" id="actionbubble"></div>
@@ -855,7 +855,7 @@ for(let r of state.residents){let q=personMeshes.get(r.id)||newPerson(r),pos=per
  }
  let p=r.navPos!==undefined?np(r.navPos):{f:Math.floor(r.n/(W*D)),x:xy(r.n%(W*D))[0]+.5,z:xy(r.n%(W*D))[1]+.5};let x=clamp(Math.floor(p.x),0,W-1),z=clamp(Math.floor(p.z),0,D-1),u=state.floors[p.f]?.[index(x,z)]?.u;
  q.group.visible=!r.outside&&(view3==='plan'?p.f===pickedFloor:!exterior&&inFront(x,z));if(focusRoom&&u!==focusRoom&&(!r.use||state.floors[r.use.f]?.[r.use.i]?.u!==focusRoom))q.group.visible=false;
- let t=q.trace?.length>1?clamp((now-(q.start||now))/380,0,1):1,walk=!!(q.traceWalking&&t<1),trace=tracePoint(q.trace||[pos],t);
+ let t=!speed?1:q.trace?.length>1?clamp((now-(q.start||now))/380,0,1):1,walk=!!(q.traceWalking&&t<1),trace=tracePoint(q.trace||[pos],t);
  if(trace.p)q.group.position.copy(trace.p);if(trace.dir!==null&&walk)q.dir=trace.dir;
  if(actUse&&(!walk||t>=1)){q.group.position.copy(t>=1?pos:q.group.position);q.group.rotation.y=r.use.yaw}else q.group.rotation.y=q.dir;
  // Seat/bed usage starts only after the actual walking path arrives at the approach point.
