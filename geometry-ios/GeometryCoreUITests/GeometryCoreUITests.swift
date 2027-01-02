@@ -23,6 +23,15 @@ final class GeometryCoreUITests: XCTestCase {
         let start = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "防衛開始")).firstMatch
         XCTAssertTrue(start.waitForExistence(timeout: 30))
         diagnostic(app, "title")
+        let modules = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "装備")).firstMatch
+        XCTAssertTrue(modules.waitForExistence(timeout: 10), "Equipment workshop must be visible")
+        modules.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let close = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "戻る")).firstMatch
+        let workshopOpened = close.waitForExistence(timeout: 10)
+        diagnostic(app, workshopOpened ? "module workshop opened" : "module workshop failure")
+        XCTAssertTrue(workshopOpened)
+        close.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
         let pause = app.buttons["一時停止"]
         start.tap()
         if !pause.waitForExistence(timeout: 4) && start.exists {
