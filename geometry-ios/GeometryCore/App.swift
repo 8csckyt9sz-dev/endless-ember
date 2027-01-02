@@ -84,6 +84,10 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKScript
     private var loadRoot: URL?
     private var didLoadGame = false
     private var recoveryView: UIView?
+    #if DEBUG
+    private var testDiagnostic: UILabel?
+    private var diagnosticLines: [String] = []
+    #endif
     override var prefersStatusBarHidden: Bool { true }
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .bottom }
 
@@ -92,6 +96,9 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKScript
         view.backgroundColor = UIColor(red: 0.23, green: 0.045, blue: 0.10, alpha: 1)
         let controller = WKUserContentController()
         for kind in ["saveSnapshot", "shareSave", "haptic"] { controller.add(WeakHandler(self), name: kind) }
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-geometry-ui-test") { controller.add(WeakHandler(self), name: "diagnostic") }
+        #endif
         let config = WKWebViewConfiguration()
         config.userContentController = controller
         config.websiteDataStore = .default()
@@ -105,7 +112,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKScript
         web.scrollView.backgroundColor = .clear
         web.scrollView.bounces = false
         web.scrollView.contentInsetAdjustmentBehavior = .never
-        web.scrollView.isScrollEnabled = false
+        web.scrollView.isScrollEnabled = true
         view.addSubview(web)
         NSLayoutConstraint.activate([
             web.leadingAnchor.constraint(equalTo: view.leadingAnchor),
@@ -113,6 +120,23 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKScript
             web.topAnchor.constraint(equalTo: view.topAnchor),
             web.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-geometry-ui-test") {
+            let label = UILabel()
+            label.translatesAutoresizingMaskIntoConstraints = false
+            label.font = UIFont.monospacedSystemFont(ofSize: 7, weight: .regular)
+            label.textColor = UIColor.white.withAlphaComponent(0.6)
+            label.numberOfLines = 2
+            label.isUserInteractionEnabled = false
+            label.isAccessibilityElement = true
+            label.accessibilityIdentifier = "geometry-diagnostic"
+            label.text = "native ready"
+            label.accessibilityLabel = "native ready"
+            view.addSubview(label)
+            NSLayoutConstraint.activate([label.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor), label.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 4), label.widthAnchor.constraint(equalToConstant: 310), label.heightAnchor.constraint(equalToConstant: 17)])
+            testDiagnostic = label
+        }
+        #endif
         loadGame()
     }
     private func loadGame() {
@@ -189,8 +213,26 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKScript
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.frameInfo.isMainFrame, let raw = message.body as? String else { return }
         switch message.name {
+        case "diagnostic":
+            #if DEBUG
+            if let label = testDiagnostic {
+                diagnosticLines.append(raw)
+                diagnosticLines = Array(diagnosticLines.suffix(8))
+                let message = diagnosticLines.joined(separator: " | ")
+                label.text = diagnosticLines.suffix(2).joined(separator: " | ")
+                label.accessibilityLabel = message
+                NSLog("Geometry diagnostic: %@", raw)
+            }
+            #endif
         case "saveSnapshot":
             let result = saveStore.write(raw)
+            #if DEBUG
+            if let label = testDiagnostic {
+                diagnosticLines.append("native save \(result.0) ok=\(result.1)")
+                diagnosticLines = Array(diagnosticLines.suffix(8))
+                label.accessibilityLabel = diagnosticLines.joined(separator: " | ")
+            }
+            #endif
             web.evaluateJavaScript("window.__kubolabSaveAck && window.__kubolabSaveAck(\(result.0), \(result.1))") { _, _ in }
         case "haptic":
             switch raw {
