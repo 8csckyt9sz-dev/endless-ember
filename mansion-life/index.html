@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ja"><head><base href="./v100/"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#22292c"><title>暮らしの階 | MANSION LIFE</title><style>
+<!DOCTYPE html><html lang="ja"><head><base href="./v110/"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#f5f3e9"><title>暮らしの階 | MANSION LIFE</title><style>
 :root{color-scheme:light;--paper:#f6f2e8;--white:#fffdf8;--ink:#2d3540;--accent:#bf6b3d;--blue:#456775;--line:#d6cfc0;--sub:#6c7478;--shadow:0 5px 18px #22323f20}
 *{box-sizing:border-box}body{margin:0;background:#dbe6e8;color:var(--ink);font:14px -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;overflow:hidden;overscroll-behavior:none}button,input,select{font:inherit}button{cursor:pointer;touch-action:manipulation;min-height:36px;border:1px solid var(--line);background:var(--white);color:var(--ink);border-radius:5px;padding:7px 10px;font-weight:600}button:active{background:#e5d7c8}button.sel{background:var(--blue);border-color:var(--blue);color:white}button:disabled{opacity:.42}a{color:var(--blue)}.app{position:relative;height:100dvh;width:100%;overflow:hidden;isolation:isolate}
 #world,#labelLayer{position:absolute;left:0;right:0;width:100%;height:100%;touch-action:none;display:block}#labelLayer{pointer-events:none;overflow:hidden}.label{font-size:10px;font-weight:700;position:absolute;background:#fffdf3ec;border:1px solid #aab4b1;color:#37434a;border-radius:3px;padding:2px 4px;white-space:nowrap;transform:translate(-50%,-50%);box-shadow:0 2px 5px #0002}
@@ -191,11 +191,94 @@ body.observing .title b{font-size:17px}
 }
 #ledgerBtn{display:none}
 .floorMark{position:absolute;left:0;padding:3px 5px;border-radius:0 4px 4px 0;background:#203838ed;color:white;font:bold 11px system-ui;transform:translateY(-50%)}
+</style><style>
+/* Residence studio visual identity, separate from the city builder. */
+:root{--studio-ink:#242b30;--studio-paper:#efeee8;--studio-gold:#dfb573}
+body{background:#161b20;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}
+.hud{background:#222a2e!important;color:#f6f1e7;border-bottom:1px solid #535452!important}
+.hud .bar{height:48px;background:#222a2e!important;gap:7px!important;padding:0 9px!important}
+.hud .title b{font-size:20px!important;letter-spacing:.1em;font-family:"Hiragino Mincho ProN",YuMincho,Georgia,serif}
+.hud .title span{color:#a8aeaa!important}
+.hud .bar .icon,.hud .bar #ledgerBtn{background:#30383b!important;color:#efeadf!important;border:1px solid #4d5557!important;border-radius:7px!important}
+.hud .clock{color:#f1e8d9;min-width:48px}.hud .clock small{color:#bbbab2!important}
+.floorcard,.zoomcard{border:none!important;background:#222a2ee8!important;color:#f3efe6!important;box-shadow:0 2px 9px #17212755!important;border-radius:10px!important}
+.floorcard button,.zoomcard button{background:transparent!important;color:#f0e8d6!important;border:0!important;font-size:20px!important;min-width:39px!important;min-height:41px!important}
+.floorcard b{padding:0 7px}.floorcard button+*{border-left:1px solid #ffffff26}
+body.observing .side,.side{border-radius:12px!important;background:#222a2eed!important;padding:4px!important;box-shadow:0 4px 15px #101b2244!important}
+body.observing .side button,.side button{border:0!important;background:transparent!important;color:#e6e6df!important;box-shadow:none!important;border-radius:8px!important;min-height:40px!important}
+body.observing .side button.sel,.side button.sel{background:#d3b27d!important;color:#262b2d!important}
+.bottom{background:#222a2e!important;color:#eae5da;border-top:1px solid #505654!important}
+.bottom .stats{background:#282f32!important}.bottom .stat{border-right:1px solid #515757!important}.bottom .stat span{color:#b8c1be!important}.bottom .stat strong,.bottom .stat.cash strong{color:#ebd2a7!important}
+.bottom .eventline,.bottom .activityline{background:#2d3637!important;color:#e5e3d9!important;border-color:#505856!important}.bottom .activityline button,.bottom .eventline span{color:#dcdcd4!important}
+.bottom .tray{background:#222a2e!important;color:#e9e8df!important;padding:4px 8px!important}
+.bottom .rail button{background:#333b3e!important;border:1px solid #4c5659!important;color:#e9e6db!important;border-radius:7px!important}
+.bottom .rail button.sel{background:#d3b27d!important;border-color:#d3b27d!important;color:#23292c!important}
+.bottom .mainbar{background:#1d2427!important;border-top:1px solid #535956!important}
+.bottom .mainbar button{background:transparent!important;border-color:#41494a!important;color:#c5c7c0!important;font-weight:500}
+.bottom .mainbar button.sel{background:#2f3738!important;color:#e6c694!important;box-shadow:inset 0 2px #e6c694!important}
+.bottom .mainbar .ico svg{height:24px;width:24px}.bottom .hint{color:#c7c5b9!important}
+.label{background:#222a2ee9!important;border:1px solid #64716d!important;color:#f1eadc!important;font-size:10px!important;padding:3px 6px!important;border-radius:5px!important}
+@media(orientation:portrait) and (max-width:620px){body.observing:not(.ledger) .stats{display:grid!important}.bottom .stat strong{font-size:14px!important}.bottom .stat span{font-size:9px!important}.bottom .mainbar button{min-height:49px!important}.bottom .stats{padding:4px 5px!important}.bottom .stat{padding:0 5px!important}.floorcard,.zoomcard{top:calc(env(safe-area-inset-top,0px) + 56px)!important}.notice{top:calc(env(safe-area-inset-top,0px) + 108px)!important}}
+body.editing .bottom .stats{display:none!important}
+
+/* Residence Journal — editorial controls for an occupied building, not a
+   city-builder dashboard. Camera buttons are docked as one segmented tool,
+   time transport is independent, and management uses a light tab bar. */
+:root{--journal-paper:#f5f3e9;--journal-ink:#24372e;--journal-muted:#617268;--journal-line:#d9dfd1;--journal-accent:#496856;--journal-active:#c67441}
+body{background:#e8ebe1}
+.hud{background:var(--journal-paper)!important;color:var(--journal-ink)!important;box-shadow:0 2px 9px #24372e15!important;border-bottom:1px solid #d3dacd!important}
+.hud .bar{background:var(--journal-paper)!important;padding:0 10px!important;height:50px!important;gap:6px!important}
+.hud .title b{color:#283e30!important;font-size:20px!important;letter-spacing:.035em!important}
+.hud .title span{color:#64766a!important;font-size:9px!important;letter-spacing:.08em!important}
+.hud .bar .icon,.hud .bar #ledgerBtn{background:#e5eadd!important;border-color:#cdd8c9!important;color:#36513c!important}
+.hud .clock{color:#293e30!important;min-width:49px!important}.hud .clock small{color:#708274!important}
+.floorcard,.zoomcard{background:#f7f4e9ed!important;color:#293e30!important;box-shadow:0 2px 9px #293c2b2a!important;border:1px solid #cfd7c8!important}
+.floorcard button,.zoomcard button{color:#3a5541!important}.floorcard button+*{border-left:1px solid #a1b09d5c}
+body.observing .side,.side{background:#f7f4e9f2!important;border:1px solid #d3dbc9!important;box-shadow:0 4px 16px #263c2c2a!important}
+body.observing .side button,.side button{color:#3e5543!important;font-weight:650!important}
+body.observing .side button.sel,.side button.sel{background:#42654e!important;color:#fff8e8!important}
+.bottom{background:#f5f3e9!important;color:#293e30!important;border-top:1px solid #d0dacb!important;box-shadow:0 -3px 10px #273f2920!important}
+.bottom .stats{background:#f8f5ec!important;border-bottom:1px solid #d9dfd1!important;display:grid;grid-template-columns:1.52fr .70fr .86fr .92fr!important;gap:0!important;padding:7px 9px!important}
+.bottom .stat{border-right:1px solid #d7dfd0!important;padding:0 6px!important}.bottom .stat:last-of-type{border-right:0!important}
+.bottom .stat span{color:#67776c!important;line-height:1.32;font-size:9px!important}
+.bottom .stat strong,.bottom .stat.cash strong{color:#304d39!important;font-size:15px!important;font-weight:750!important}
+.bottom .activityline{background:#e7eddf!important;border-color:#d6dfd1!important}
+.bottom .activityline button,.bottom .eventline span{color:#3b5542!important}
+.bottom .eventline{background:#e8ecdd!important;color:#426048!important;border-color:#d2dccc!important}
+.bottom .eventline.ready{background:#f2e2cd!important;color:#704c2d!important}
+.bottom .eventline button{background:#e5b98f!important;color:#5b371a!important;border-color:#d3af88!important}
+.bottom .tray{background:#f5f3e9!important;padding:4px 8px!important;color:#4b6050!important}
+.bottom .rail{gap:5px}
+.bottom .rail button{background:#fffdf5!important;color:#435d48!important;border-color:#d3dccc!important;border-radius:8px!important;font-weight:650!important}
+.bottom .rail button.sel{background:#4d7057!important;color:#fffdf3!important;border-color:#4d7057!important}
+body.observing .bottom #tray>.rail [data-act="speed:0"],body.observing .bottom #tray>.rail [data-act="speed:1"],body.observing .bottom #tray>.rail [data-act="speed:5"],body.observing .bottom #tray>.rail [data-act="speed:20"]{min-width:48px;padding:5px 7px!important}
+.bottom .hint{color:#62796a!important}
+.bottom .mainbar{background:#ebece0!important;border-top:1px solid #d8dfd0!important}
+.bottom .mainbar button{color:#58715e!important;border-right:0!important;border-radius:0!important;padding:5px 3px!important;font-weight:650!important}
+.bottom .mainbar button.sel{background:#fcf9ee!important;color:#a4592e!important;box-shadow:inset 0 2px #bf7847!important}
+.label{background:#f7f4e6eb!important;color:#324e37!important;border:1px solid #8ea18b!important;box-shadow:0 1px 3px #1e362830!important}
+.panel{background:#f7f5ee!important;border-color:#c9d6c5!important}.panelhead{background:#42634c!important;border-color:#acbba7!important}
+.panelbody .card{background:#fffdf6!important;border-color:#d5ddcf!important}.panelbody .card h3{color:#3d6248!important}
+.notice{background:#304b37!important;border-color:#7d927c!important;color:#fff8e9!important}
+.floorMark{background:#41624b!important;color:#fff8e9!important}
+@media(orientation:portrait) and (max-width:620px){
+ .floorcard,.zoomcard{top:calc(env(safe-area-inset-top,0px) + 56px)!important}
+ body.observing:not(.ledger) .activityline,body.observing:not(.ledger) .eventline{display:none}
+ body.observing.ledger .activityline,body.observing.ledger .eventline{display:flex!important}
+ body.observing.ledger .bottom .hint{display:none}
+ .bottom .stats{padding:7px 7px!important}
+ .bottom .mainbar button{min-height:47px!important}
+}
+@media(max-width:350px) and (orientation:portrait){
+ .hud .title b{font-size:17px!important}.hud .bar{padding:0 5px!important;gap:4px!important}.hud .clock{min-width:43px!important}.hud #ledgerBtn{width:41px!important}.bottom .stat strong,.bottom .stat.cash strong{font-size:13px!important}
+}
+@media(orientation:landscape) and (max-height:600px){.hud .bar{height:43px!important}.bottom .stats{padding:4px 7px!important}.bottom .stat strong,.bottom .stat.cash strong{font-size:13px!important}}
+body.editing .bottom .stats{display:none!important}
 </style></head><body><main class="app"><canvas id="world"></canvas><div id="labelLayer"></div>
-<div class="hud"><div class="bar"><div class="title"><b>暮らしの階</b><span>v1.0</span></div><button id="ledgerBtn" data-act="ledger">収支 ▾</button><div class="clock"><small id="day">1日目</small><span id="time">07:30</span></div><button class="icon" id="saveBtn" title="保存">▣</button><button class="icon" id="settingsBtn" title="設定">⚙</button></div></div>
+<div class="hud"><div class="bar"><div class="title"><b>暮らしの階</b><span>開発中</span></div><button id="ledgerBtn" data-act="ledger">情報 ▾</button><div class="clock"><small id="day">1日目</small><span id="time">07:30</span></div><button class="icon" id="saveBtn" title="保存">▣</button><button class="icon" id="settingsBtn" title="設定">⚙</button></div></div>
 <div class="floorcard"><button data-act="floorDown">−</button><b id="floorLabel">2階</b><button data-act="floorUp">＋</button></div>
 <div class="zoomcard"><button data-act="zoomOut">−</button><button data-act="zoomIn">＋</button></div><div class="side"><button data-act="view:3d" class="sel">3D</button><button data-act="view:section">断面</button><button data-act="view:plan">俯瞰</button><button data-act="exterior" id="extBtn">外観</button><button data-act="rotateBack" aria-label="反時計回りに90度">↶</button><button data-act="rotate" aria-label="時計回りに90度" id="rotateBtn">↷</button><button data-act="center">全景</button></div>
 <div class="panel" id="panel"><div class="panelhead"><h2 id="panelTitle"></h2><button id="panelClose">×</button></div><div class="panelbody" id="panelBody"></div></div><div class="notice" id="notice"></div><div class="actionbubble" id="actionbubble"></div>
 <div class="bottom" id="bottom"><div class="stats"><button class="stat cash" data-act="finance"><span>運営資金</span><strong id="cash">¥0</strong></button><button class="stat" data-act="people"><span>住人</span><strong id="pop">0</strong></button><button class="stat" data-act="demand"><span>入居希望</span><strong id="demand">0</strong></button><button class="stat" data-act="city"><span>住みやすさ</span><strong id="score">0%</strong></button><span id="occupancy" hidden>0/0</span></div><div class="activityline"><button id="activityText" data-act="people">在宅・館内・外出</button><button data-act="units">住戸台帳</button><button data-act="voices">住民の声</button><button id="repairQuick" data-act="repairs">修繕</button></div><div class="eventline" id="eventline"><span id="eventText">暮らしが始まりました</span><button data-act="demand" id="growth">増築条件</button></div><div class="tray open" id="tray"></div><div class="mainbar"><button data-act="tab:life" class="sel"><span class="ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 11 12 3l9 8v10h-6v-7H9v7H3z"/></svg></span>生活</button><button data-act="tab:build"><span class="ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 21V4h11v17M15 8h5v13M1 21h22M7 8h4m-4 4h4m-4 4h4m6-4h2m-2 4h2"/></svg></span>建築</button><button data-act="tab:people"><span class="ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="7" r="3.5"/><path d="M4 21v-2c0-4 3.5-7 8-7s8 3 8 7v2zM3 8a3 3 0 0 1 3-3M21 8a3 3 0 0 0-3-3"/></svg></span>住人</button><button data-act="tab:city"><span class="ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3v18h18M6 17v-4h3v4M11 17V8h3v9M16 17V4h3v13"/></svg></span>経営</button><button data-act="collapse" id="collapse">⌄</button></div></div>
 <div class="boot" id="boot"><b>暮らしの階</b><p>建物と住人の暮らしを読み込んでいます…</p></div></main>
-<script src="three.min.js"></script><script src="model-loader.js"></script><script>window.RESIDENT_MODELS={};</script><script src="mesh-data.js"></script><script src="texture-data.js"></script><script src="model.js"></script><script src="software.js"></script><script src="mesh-render.js"></script><script src="visual.js"></script><script src="real-props.js"></script><script>installRealPropGeometry()</script><script src="ui.js"></script></body></html>
+<script src="three.min.js"></script><script src="model-loader.js"></script><script>window.RESIDENT_MODELS={};</script><script src="mesh-data.js"></script><script src="texture-data.js"></script><script src="model.js"></script><script src="software.js"></script><script src="mesh-render.js"></script><script src="visual.js"></script><script src="real-props.js"></script><script>installRealPropGeometry()</script><script src="studio-v2.js"></script><script src="sculpt-face-data.js"></script><script src="sculpt-face.js"></script><script src="studio-residents-v2.js"></script><script src="residence-motion-data.js"></script><script src="residence-motion.js"></script><script src="ui.js"></script></body></html>
