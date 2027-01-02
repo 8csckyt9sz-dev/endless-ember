@@ -21,20 +21,20 @@ jobs:
           xcodebuild -version
           xcodebuild -list -project geometry-ios/GeometryCore.xcodeproj
           plutil -lint geometry-ios/GeometryCore/Info.plist geometry-ios/GeometryCore/PrivacyInfo.xcprivacy
-      - name: Select available iPhone simulator
+      - name: Compile unsigned iOS simulator app
         run: |
-          DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(v["udid"] for k in sorted(d,reverse=True) if "iOS" in k for v in d[k] if v["isAvailable"] and v["name"].startswith("iPhone")))')
-          echo "SIMULATOR_ID=$DEVICE" >> "$GITHUB_ENV"
-          xcrun simctl boot "$DEVICE" || true
-          xcrun simctl bootstatus "$DEVICE" -b
-      - name: Compile and run UI tests on simulator
-        run: |
-          set -o pipefail
-          xcodebuild test -project geometry-ios/GeometryCore.xcodeproj -scheme GeometryCore -configuration Debug -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -derivedDataPath "$RUNNER_TEMP/geometry-derived" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO
+          xcodebuild build -project geometry-ios/GeometryCore.xcodeproj -scheme GeometryCore -configuration Debug -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/geometry-derived" CODE_SIGNING_ALLOWED=NO
       - name: Verify offline bundle assets
         run: |
           APP="$RUNNER_TEMP/geometry-derived/Build/Products/Debug-iphonesimulator/GeometryCore.app"
           test -f "$APP/index.html"
           test -f "$APP/PrivacyInfo.xcprivacy"
           cmp "$APP/index.html" geometry-ios/GeometryCore/Resources/index.html
-          xcrun simctl terminate "$SIMULATOR_ID" jp.kubolab.geometrycore || true
+      - name: Select available iPhone simulator
+        run: |
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(v["udid"] for k in sorted(d,reverse=True) if "iOS" in k for v in d[k] if v["isAvailable"] and v["name"].startswith("iPhone")))')
+          echo "SIMULATOR_ID=$DEVICE" >> "$GITHUB_ENV"
+      - name: Compile and run UI tests on simulator
+        run: |
+          set -o pipefail
+          xcodebuild test -project geometry-ios/GeometryCore.xcodeproj -scheme GeometryCore -configuration Debug -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -derivedDataPath "$RUNNER_TEMP/geometry-derived" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO
